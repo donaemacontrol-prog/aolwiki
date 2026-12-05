@@ -39,8 +39,8 @@ O editor segue uma estrutura editorial própria para a AOL: título, categoria, 
 
 ## Taxonomia inicial
 
-- **Mundo:** Livro do Saber, Caos, Roteiros de Cutscene, Eventos, Facções, Menu do Jogo, Localizações, Mapa do Saber, Minijogos, Monstros, NPCs, Missões, A História, Lojas, Lojas de Cabelo, Lojas de Fusão e Guerras.
-- **Itens:** Armaduras, Capas e Costas, Classes, Aprimoramentos, Elmos e Capuzes, Decoração, Casas, Itens de Chão, Itens de Parede, Itens Diversos, Itens de Uso, Colares, Terrenos, Mascotes, Mascotes de Batalha e categorias de armas.
+- **Mundo:** Eventos, Facções, Menu do Jogo, Localizações, Monstros, NPCs, Missões, A História, Lojas, Lojas de Cabelo e Lojas de Fusão.
+- **Itens:** Armaduras, Capas e Costas, Classes, Elmos e Capuzes, Drops, Itens Diversos, Itens de Consumo, Colares e categorias de armas selecionadas.
 - **Outras informações:** abreviações, FAQ, cores da equipe, pacotes, fundos, insígnias, títulos, crônica de lançamentos, comandos, glossário, PTR e PvP.
 
 ## Supabase exclusivo da wiki
@@ -69,7 +69,7 @@ Variáveis públicas:
 ```env
 VITE_SUPABASE_URL=https://qwvrpqcdwshxokknyicp.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=
-VITE_MAIN_SITE_URL=https://adventureofliberty.netlify.app
+VITE_MAIN_SITE_URL=https://adventureofliberty.vercel.app/
 ```
 
 ## GitHub e Vercel
