@@ -126,3 +126,4 @@ body { font-size: 15px; }
 .admin-tabs .password-menu-button.active, .admin-tabs .password-menu-button:hover { color: var(--blue); border-bottom: 2px solid var(--gold); }
 .password-panel { display: flex; align-items: center; gap: 8px; margin: -12px 0 24px; padding: 12px 16px; }
 .password-panel input { flex: 1; min-width: 180px; }
+.admin-heading-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
