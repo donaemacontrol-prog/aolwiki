@@ -1,30 +1,47 @@
 # AOL Wiki
 
-Wiki oficial e independente de **Adventure of Liberty**, vinculada ao portal principal do jogo, mas mantida em repositório e projeto Supabase próprios.
+Wiki oficial e independente de **Adventure of Liberty**, vinculada ao portal principal do jogo, mas mantida em repositório, deploy e projeto Supabase próprios.
 
-## Primeira versão
+## O que está disponível
 
-A primeira versão entrega somente a estrutura, sem artigos preenchidos:
-
-- Homepage AOL Wiki;
-- **New Releases**;
-- **Encyclopedia**;
-- navegação lateral inspirada na organização de wikis de MMORPG, com identidade visual AOL;
-- tema claro como padrão;
-- busca pronta para artigos publicados;
-- rotas dinâmicas para categorias e artigos;
-- páginas vazias com chamada para o painel administrativo;
-- painel `/admin` para criar/excluir categorias e criar/publicar/excluir registros;
-- autenticação Supabase para o painel quando o backend estiver configurado;
+- Homepage AOL Wiki com tema claro por padrão;
+- navegação em português brasileiro;
+- Novidades, Enciclopédia e categorias dinâmicas;
+- estrutura para Mundo, Itens e Outras informações;
+- busca de artigos publicados;
+- painel administrativo protegido por Supabase Auth em `/admin`;
+- criação e exclusão de categorias;
+- criação e publicação de artigos para itens, NPCs, mapas, missões, lojas e qualquer outra categoria;
+- campos editoriais de localização, preço, venda, raridade, variações e tags;
+- galeria com múltiplas imagens por artigo;
+- pré-visualização ao vivo ao lado do editor;
 - layout responsivo para desktop e mobile.
 
 A organização editorial foi inspirada na referência pública [AQWorlds Wiki](https://aqwwiki.wikidot.com/), sem copiar conteúdo, identidade visual ou textos proprietários. O conteúdo futuro será exclusivamente do universo Adventure of Liberty.
 
+## Login administrativo
+
+O formulário aceita o usuário público `cristianofarias`. Por segurança, a senha não é gravada no código, no README nem no GitHub. O usuário precisa existir no Authentication do projeto Supabase da wiki e também estar na tabela `wiki_admins`.
+
+No Supabase, crie o usuário Auth com o endereço técnico associado ao login do painel e a senha definida pelo proprietário da wiki. Depois, copie o UUID retornado e execute:
+
+```sql
+insert into public.wiki_admins (user_id, role)
+values ('UUID_DO_USUARIO_AUTH', 'admin')
+on conflict (user_id) do update set role = 'admin';
+```
+
+O projeto possui RLS na tabela `wiki_admins`; cada sessão só pode consultar o próprio vínculo administrativo. O frontend usa apenas a publishable key.
+
+## Modelo de artigo
+
+O editor segue uma estrutura editorial própria para a AOL: título, categoria, resumo, localização, preço, valor de venda, raridade, descrição, variações, tags e galeria. As imagens são adicionadas por URL, aparecem imediatamente na prévia e são persistidas em `metadata.images` no registro do artigo. O conteúdo em texto preserva as quebras de linha.
+
 ## Taxonomia inicial
 
-- **World:** Book of Lore, Chaos, Cutscene Scripts, Events, Factions, Game Menu, Locations, Map of Lore, Mini-Games, Monsters, NPCs, Quests, The Story, Shops, Hair Shops, Merge Shops e Wars.
-- **Items:** Armors, Capes & Back Items, Classes, Enhancements, Helmets & Hoods, Housing, Houses, Floor Items, Wall Items, Misc. Items, Use Items, Necklaces, Grounds, Pets, Battle Pets e Weapons, com subcategorias de armas.
-- **Other Info:** Abbreviations/Acronyms, AQW FAQ, AQW Staff Colors, Bonus Packages, Character Page Backgrounds, Character Page Badges, Character Page Titles, Chronicle of Releases, Commands & Canned Chat, Excluded Items, Exp/Class Points/Rep, Friendships, Glossary, Key, PTR e PvP.
+- **Mundo:** Livro do Saber, Caos, Roteiros de Cutscene, Eventos, Facções, Menu do Jogo, Localizações, Mapa do Saber, Minijogos, Monstros, NPCs, Missões, A História, Lojas, Lojas de Cabelo, Lojas de Fusão e Guerras.
+- **Itens:** Armaduras, Capas e Costas, Classes, Aprimoramentos, Elmos e Capuzes, Decoração, Casas, Itens de Chão, Itens de Parede, Itens Diversos, Itens de Uso, Colares, Terrenos, Mascotes, Mascotes de Batalha e categorias de armas.
+- **Outras informações:** abreviações, FAQ, cores da equipe, pacotes, fundos, insígnias, títulos, crônica de lançamentos, comandos, glossário, PTR e PvP.
 
 ## Supabase exclusivo da wiki
 
@@ -36,14 +53,7 @@ Projeto: `aolwiki` (`qwvrpqcdwshxokknyicp`). O schema está em [`supabase/schema
 - `wiki_settings`;
 - `wiki_admins`.
 
-A base já foi criada com 62 categorias e nenhum artigo publicado. As tabelas usam RLS. O frontend usa apenas a publishable key; chaves secretas, senha do projeto e segredos JWT nunca devem ir para este repositório.
-
-Para liberar um administrador, crie o usuário em **Authentication → Users** e insira seu UUID:
-
-```sql
-insert into public.wiki_admins (user_id, role)
-values ('UUID_DO_USUARIO_AUTH', 'admin');
-```
+A base possui 62 categorias e nenhum artigo inicial. As tabelas usam RLS. Não coloque chaves secretas, senha do projeto ou segredos JWT neste repositório.
 
 ## Desenvolvimento
 
@@ -54,7 +64,7 @@ npm run dev
 npm run build
 ```
 
-Variáveis:
+Variáveis públicas:
 
 ```env
 VITE_SUPABASE_URL=https://qwvrpqcdwshxokknyicp.supabase.co
@@ -66,15 +76,6 @@ VITE_MAIN_SITE_URL=https://adventureofliberty.netlify.app
 
 Repositório: <https://github.com/donaemacontrol-prog/aolwiki>
 
-O projeto Vercel `aolwiki` foi criado e vinculado à branch principal. Depois do primeiro push com código, os próximos pushes deverão acionar os deploys automáticos. O arquivo [`vercel.json`](./vercel.json) mantém as rotas SPA funcionando.
+Deploy: <https://aolwiki.vercel.app>
 
-## Próximas evoluções planejadas
-
-- editor rico para artigos;
-- upload e biblioteca de mídia;
-- campos específicos por tipo de registro, como item, NPC, monstro, quest, mapa e loja;
-- relações entre itens, quests, NPCs, locais e eventos;
-- histórico de revisões;
-- preview antes de publicar;
-- permissões separadas para administrador e editor;
-- botão de retorno para o portal principal AOL.
+O projeto Vercel `aolwiki` está vinculado à branch `main`. Cada push aciona um deploy automático. O arquivo [`vercel.json`](./vercel.json) mantém as rotas SPA funcionando.
