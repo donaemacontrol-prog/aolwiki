@@ -10,6 +10,9 @@ Wiki oficial e independente de **Adventure of Liberty**, vinculada ao portal pri
 - estrutura para Mundo, Itens e Outras informações;
 - busca de artigos publicados;
 - painel administrativo protegido por Supabase Auth em `/admin`;
+- Central administrativa com páginas separadas `/admin/studio` e `/admin/team`;
+- Wiki Studio focado em inserir conteúdo, com pré-visualização e publicação direta;
+- área Equipe para conceder a função de moderador a usuários Auth autorizados;
 - criação e exclusão de categorias;
 - criação e publicação de artigos para itens, NPCs, mapas, missões, lojas e qualquer outra categoria;
 - campos editoriais de localização, preço, venda, raridade, variações e tags;
@@ -33,9 +36,11 @@ on conflict (user_id) do update set role = 'admin';
 
 O projeto possui RLS na tabela `wiki_admins`; cada sessão só pode consultar o próprio vínculo administrativo. O frontend usa apenas a publishable key.
 
-## Modelo de artigo
+## Wiki Studio e modelo de conteúdo
 
-O editor segue uma estrutura editorial própria para a AOL: título, categoria, resumo, localização, preço, valor de venda, raridade, descrição, variações, tags e galeria. As imagens são adicionadas por URL, aparecem imediatamente na prévia e são persistidas em `metadata.images` no registro do artigo. O conteúdo em texto preserva as quebras de linha.
+O Studio usa o conceito de conteúdo da Wiki, em vez de limitar o editor a “artigos”. Ele oferece nome do registro, seção, resumo, localização, preço, valor de venda, raridade, descrição, tags, galeria e variações. Para categorias diferentes de `Localizações`, o campo de localização seleciona registros já cadastrados nessa categoria; ao inserir uma localização nova, a própria categoria permite digitação manual.
+
+Cada variação recebe um nome e uma imagem. No conteúdo público, elas aparecem como botões — por exemplo, Masculino e Feminino — e somente a variação selecionada fica aberta, evitando poluição visual.
 
 ## Taxonomia inicial
 

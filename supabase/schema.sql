@@ -78,6 +78,26 @@ create policy "wiki admins manage entries" on public.wiki_entries for all to aut
 create policy "wiki admins manage media" on public.wiki_media for all to authenticated using (public.is_aol_wiki_admin()) with check (public.is_aol_wiki_admin());
 create policy "wiki admins manage settings" on public.wiki_settings for all to authenticated using (public.is_aol_wiki_admin()) with check (public.is_aol_wiki_admin());
 
+create or replace function public.add_aol_wiki_moderator(target_user_id uuid)
+returns public.wiki_admins
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  result public.wiki_admins;
+begin
+  if not exists (select 1 from public.wiki_admins where user_id = auth.uid() and role = 'admin') then
+    raise exception 'Apenas administradores podem gerenciar a equipe';
+  end if;
+  insert into public.wiki_admins (user_id, role) values (target_user_id, 'editor')
+  on conflict (user_id) do update set role = 'editor' returning * into result;
+  return result;
+end;
+$$;
+revoke execute on function public.add_aol_wiki_moderator(uuid) from public;
+grant execute on function public.add_aol_wiki_moderator(uuid) to authenticated;
+
 insert into public.wiki_settings (id) values ('main') on conflict (id) do nothing;
 
 insert into public.wiki_categories (title, slug, "group", sort_order)
