@@ -110,3 +110,24 @@ on conflict (slug) do nothing;
 create index if not exists wiki_entries_category_idx on public.wiki_entries(category_slug);
 create index if not exists wiki_entries_status_idx on public.wiki_entries(status);
 create index if not exists wiki_categories_group_idx on public.wiki_categories("group", sort_order);
+
+
+create table if not exists public.wiki_core_options (
+  id uuid primary key default gen_random_uuid(),
+  kind text not null check (kind in ('location','rarity','tag','custom')),
+  name text not null,
+  slug text not null,
+  active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique(kind, slug)
+);
+create table if not exists public.wiki_roles (id uuid primary key default gen_random_uuid(), name text not null unique, permissions jsonb not null default '{}'::jsonb, created_at timestamptz not null default now());
+create table if not exists public.wiki_team_profiles (user_id uuid primary key references auth.users(id) on delete cascade, username text not null unique, role_name text not null default 'moderador', permissions jsonb not null default '{}'::jsonb, active boolean not null default true, created_at timestamptz not null default now());
+alter table public.wiki_core_options enable row level security; alter table public.wiki_roles enable row level security; alter table public.wiki_team_profiles enable row level security;
+create policy "wiki core options are publicly readable" on public.wiki_core_options for select using (active = true);
+create policy "wiki admins manage core options" on public.wiki_core_options for all to authenticated using (public.is_aol_wiki_admin()) with check (public.is_aol_wiki_admin());
+create policy "users read own wiki profile" on public.wiki_team_profiles for select to authenticated using ((select auth.uid()) = user_id);
+insert into public.wiki_roles (name, permissions) values ('administrador', '{"categories":true,"wiki":true,"core":true,"team":true}'::jsonb), ('moderador', '{"categories":false,"wiki":true,"core":false,"team":false}'::jsonb) on conflict (name) do nothing;
+insert into public.wiki_core_options (kind,name,slug,sort_order) values ('rarity','Comum','comum',1),('rarity','Incomum','incomum',2),('rarity','Raro','raro',3),('rarity','Épico','epico',4),('rarity','Lendário','lendario',5) on conflict (kind,slug) do nothing;

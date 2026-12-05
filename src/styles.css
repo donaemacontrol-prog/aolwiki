@@ -99,3 +99,9 @@
 .form-help { color: var(--muted); font-size: 12px; margin: 0; }
 .admin-tabs a { border: 0; background: none; padding: 12px 16px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; font-size: 10px; }
 .admin-tabs a.active { color: var(--blue); border-bottom: 2px solid var(--gold); }
+.admin-row-actions { display: flex; gap: 10px; }
+.admin-row-actions button { border: 0; background: none; color: var(--gold-deep); font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
+.permission-grid { display: grid; gap: 9px; padding: 12px; border: 1px solid var(--line); background: var(--paper-2); }
+.permission-grid label { text-transform: none; letter-spacing: 0; color: var(--ink); }
+.permission-grid input { width: auto; margin: 0 6px 0 0; }
+.admin-badge { display: inline-block; margin-left: 10px; padding: 4px 8px; border: 1px solid var(--gold); color: var(--gold-deep); font-size: 9px; font-weight: 700; letter-spacing: .12em; }
