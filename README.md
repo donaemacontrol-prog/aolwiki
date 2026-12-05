@@ -79,3 +79,9 @@ Repositório: <https://github.com/donaemacontrol-prog/aolwiki>
 Deploy: <https://aolwiki.vercel.app>
 
 O projeto Vercel `aolwiki` está vinculado à branch `main`. Cada push aciona um deploy automático. O arquivo [`vercel.json`](./vercel.json) mantém as rotas SPA funcionando.
+
+## Atualização visual e de navegação
+
+A interface usa o logotipo AOL transparente em `public/assets/aol-logo.png`, wallpaper próprio da homepage e banners visuais para Mundo, Itens e Outras informações. O menu administrativo não aparece na navegação; o painel continua acessível diretamente em `/admin`.
+
+A navegação lateral inicia com todos os grupos fechados e abre somente após clique. A taxonomia visível foi reduzida conforme a organização atual da AOL, com `Drops` no lugar de Itens de Chão e `Itens de Consumo` no lugar de Itens de Uso. Seções sem conteúdo exibem apenas **Em desenvolvimento.**.

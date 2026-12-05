@@ -57,3 +57,31 @@
 .login-card { box-shadow: var(--shadow); }
 @media (max-width: 900px) { .admin-entry-workspace { grid-template-columns: 1fr; } .live-preview { position: static; } }
 @media (max-width: 520px) { .field-grid { grid-template-columns: 1fr; } .image-add-row { display: grid; grid-template-columns: 1fr; } .image-add-row button { min-height: 40px; } .preview-label { display: block; } .preview-label i { display: block; margin-top: 4px; } }
+
+/* Identidade visual AOL Wiki v2 */
+:root { --ink: #1c1a17; --muted: #4f4a42; --subtle: #70695e; --blue: #173c50; --gold: #a66d1d; --gold-deep: #71440d; }
+.wiki-brand { width: 220px; height: 58px; display: flex; align-items: center; }
+.wiki-brand img { display: block; width: 190px; height: auto; max-height: 58px; object-fit: contain; object-position: left center; filter: drop-shadow(0 2px 2px rgba(76, 43, 7, .2)); }
+.wiki-brand strong, .wiki-brand small { display: none; }
+.home-glyph { color: var(--gold-deep); font-size: 22px; line-height: 1; }
+.sidebar-home { align-items: center; font-weight: 800; color: var(--blue); }
+.sidebar-menu summary { color: #173c50; font-weight: 800; }
+.sidebar-menu details > div { animation: sidebar-reveal .18s ease both; }
+@keyframes sidebar-reveal { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: translateY(0); } }
+.hero-wallpaper { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(18, 45, 58, .9) 0%, rgba(18, 45, 58, .57) 42%, rgba(18, 45, 58, .18) 100%), url('/assets/aol-wiki-wallpaper.jpg') center / cover; opacity: .98; }
+.wiki-hero { background: #214b5e; }
+.wiki-hero::after { z-index: 1; }
+.hero-copy, .hero-sigil { z-index: 3; }
+.hero-copy h1, .hero-copy p { text-shadow: 0 3px 14px rgba(0, 0, 0, .52); }
+.page-intro h1, .admin-heading h1, .wiki-article h1, .group-heading h2, .empty-wiki h2 { color: #173c50; text-shadow: 0 1px 0 rgba(255,255,255,.7); }
+.page-intro h1, .admin-heading h1, .wiki-article h1 { letter-spacing: -.025em; }
+.encyclopedia-banner { min-height: 172px; margin-bottom: 18px; padding: 25px 28px; display: flex; flex-direction: column; justify-content: end; border: 1px solid rgba(135, 94, 31, .3); background-color: #244d5d; background-position: center; background-size: cover; position: relative; overflow: hidden; }
+.encyclopedia-banner::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(10, 32, 42, .88), rgba(10, 32, 42, .2)); }
+.encyclopedia-banner > * { position: relative; z-index: 1; }
+.encyclopedia-banner span { color: #e2bb70; font: 600 13px Cinzel, serif; }
+.encyclopedia-banner h2 { color: #fff7e7; margin: 7px 0 0; font-size: clamp(26px, 4vw, 42px); text-shadow: 0 2px 12px rgba(0,0,0,.55); }
+.development-note { display: inline-block; color: var(--gold-deep); font: 600 13px Cinzel, serif; letter-spacing: .05em; }
+.empty-wiki p { color: #4b463e; }
+.category-link, .group-card, .entry-list a, .admin-form, .admin-row { color: var(--ink); }
+.category-link span, .entry-list small, .admin-form label, .admin-row small { color: #4f4a42; }
+@media (max-width: 720px) { .wiki-brand { width: 150px; } .wiki-brand img { width: 138px; max-height: 48px; } .header-inner { gap: 8px; } }
