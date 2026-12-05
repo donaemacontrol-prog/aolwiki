@@ -55,6 +55,7 @@ alter table public.wiki_categories enable row level security;
 alter table public.wiki_entries enable row level security;
 alter table public.wiki_media enable row level security;
 alter table public.wiki_settings enable row level security;
+alter table public.wiki_admins enable row level security;
 
 create or replace function public.is_aol_wiki_admin()
 returns boolean language sql stable security invoker set search_path = public
@@ -64,6 +65,8 @@ as $$
     where user_id = auth.uid() and role in ('admin', 'editor')
   );
 $$;
+
+create policy "wiki admins can read own membership" on public.wiki_admins for select to authenticated using ((select auth.uid()) = user_id);
 
 create policy "wiki categories are publicly readable" on public.wiki_categories for select using (true);
 create policy "wiki entries published are publicly readable" on public.wiki_entries for select using (status = 'published' or public.is_aol_wiki_admin());
