@@ -117,3 +117,8 @@ body { font-size: 15px; }
 .page-intro p, .admin-heading p, .home-columns p { font-size: 15px; color: #4f4a42; }
 .entry-list small, .category-link, .group-card p, .breadcrumb { font-size: 13px; }
 .wiki-article .article-placeholder { color: #403c35; font-size: 15px; }
+.password-panel { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--line); background: var(--paper); }
+.password-panel summary { cursor: pointer; color: var(--blue); font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em; }
+.password-panel form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.password-panel input { min-width: 210px; border: 1px solid var(--line); padding: 10px; background: #fffdf8; color: var(--ink); }
+.password-panel .gold-button { border: 0; }

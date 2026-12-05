@@ -90,3 +90,7 @@ O projeto Vercel `aolwiki` está vinculado à branch `main`. Cada push aciona um
 A interface usa o logotipo AOL transparente em `public/assets/aol-logo.png`, wallpaper próprio da homepage e banners visuais para Mundo, Itens e Outras informações. O menu administrativo não aparece na navegação; o painel continua acessível diretamente em `/admin`.
 
 A navegação lateral inicia com todos os grupos fechados e abre somente após clique. A taxonomia visível foi reduzida conforme a organização atual da AOL, com `Drops` no lugar de Itens de Chão e `Itens de Consumo` no lugar de Itens de Uso. Seções sem conteúdo exibem apenas **Em desenvolvimento.**.
+
+## Gestão de credenciais
+
+O administrador principal e os acessos criados pela equipe usam Supabase Auth. O painel possui o botão **Alterar minha senha**, que chama `supabase.auth.updateUser` na sessão autenticada e salva a nova senha no backend sem gravá-la no frontend, no README ou no GitHub. Usuários criados pela Equipe também têm login e senha persistidos no Auth e perfil de permissões em `wiki_team_profiles`.
