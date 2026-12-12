@@ -396,7 +396,12 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
       {entry.summary && <p className="article-summary">{entry.summary}</p>}
 
       <div className="article-main">
-        {entry.content?.trim() ? <div className="article-content"><RichText text={entry.content} /></div> : null}
+        {entry.content?.trim() ? (
+          <details className="skill-item description-item" open>
+            <summary><b>+</b><span>Descrição</span></summary>
+            <div className="skill-details article-content"><RichText text={entry.content} /></div>
+          </details>
+        ) : null}
         {infoRows.length > 0 && (
           <dl className="aqw-info">
             {infoRows.map((info) => (
