@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ENTRY_TYPES, type CoreOption, type EntryMetadata, type EntryType, type WikiCategory, type WikiEntry } from './types'
+import { CATEGORY_I18N, TYPE_I18N, t, type Lang } from './i18n'
 
 export function slugify(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
@@ -18,15 +19,17 @@ export const flatCategories: WikiCategory[] = taxonomy.flatMap((group, groupInde
   group.items.map((title, itemIndex) => ({ title, slug: legacySlugs[groupIndex][itemIndex], group: group.title, description: '', sort_order: groupIndex * 100 + itemIndex })),
 )
 
-export function groupLabel(group: string) {
-  return group === 'World' ? 'Mundo' : group === 'Items' ? 'Itens' : group
+export function groupLabel(group: string, lang: Lang = 'pt') {
+  if (group === 'World' || group === 'Mundo') return t(lang, 'world')
+  if (group === 'Items' || group === 'Itens') return t(lang, 'items')
+  return group
 }
 const localizedCategoryTitles: Record<string, string> = {
   events: 'Eventos', factions: 'Facções', 'game-menu': 'Menu do Jogo', locations: 'Localizações', monsters: 'Monstros', npcs: 'NPCs', quests: 'Missões', 'the-story': 'A História', shops: 'Lojas', 'hair-shops': 'Lojas de Cabelo',
   armors: 'Armaduras', 'capes-back-items': 'Capas e Costas', classes: 'Classes', 'helmets-hoods': 'Elmos e Capuzes', 'floor-items': 'Drops', 'misc-items': 'Itens Diversos', 'use-items': 'Itens de Consumo', necklaces: 'Colares', weapons: 'Armas', axes: 'Machados', bows: 'Arcos', daggers: 'Adagas', gauntlets: 'Manoplas', guns: 'Armas de Fogo', handguns: 'Pistolas', maces: 'Maças', rifles: 'Rifles', staffs: 'Cajados', swords: 'Espadas', wands: 'Varinhas', whips: 'Chicotes', pets: 'Pets',
 }
-export function categoryTitle(category: WikiCategory) {
-  return localizedCategoryTitles[category.slug] ?? category.title
+export function categoryTitle(category: WikiCategory, lang: Lang = 'pt') {
+  return CATEGORY_I18N[category.slug]?.[lang] ?? localizedCategoryTitles[category.slug] ?? category.title
 }
 export function categoryPath(category: WikiCategory) {
   return `/category/${category.slug}`
@@ -36,14 +39,14 @@ export function getCategory(categories: WikiCategory[], slug: string): WikiCateg
 }
 
 export type CategoryGroup = { title: string; slug: string; categories: WikiCategory[] }
-export function groupCategories(categories: WikiCategory[]): CategoryGroup[] {
+export function groupCategories(categories: WikiCategory[], lang: Lang = 'pt'): CategoryGroup[] {
   const map = new Map<string, WikiCategory[]>()
   for (const category of [...categories].sort((a, b) => a.sort_order - b.sort_order || categoryTitle(a).localeCompare(categoryTitle(b)))) {
-    const title = groupLabel(category.group || 'Wiki')
+    const title = groupLabel(category.group || 'Wiki', lang)
     if (!map.has(title)) map.set(title, [])
     map.get(title)!.push(category)
   }
-  const order = ['Mundo', 'Itens']
+  const order = [t(lang, 'world'), t(lang, 'items')]
   return [...map.entries()]
     .map(([title, cats]) => ({ title, slug: slugify(title), categories: cats }))
     .sort((a, b) => {
@@ -53,7 +56,8 @@ export function groupCategories(categories: WikiCategory[]): CategoryGroup[] {
     })
 }
 
-export function typeLabel(type?: EntryType) {
+export function typeLabel(type?: EntryType, lang: Lang = 'pt') {
+  if (type && TYPE_I18N[type]) return TYPE_I18N[type][lang]
   return ENTRY_TYPES.find((t) => t.value === type)?.label ?? 'Página genérica'
 }
 export function inferType(entry: WikiEntry): EntryType {

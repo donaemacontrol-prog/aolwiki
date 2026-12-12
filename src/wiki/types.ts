@@ -44,7 +44,17 @@ export type SkillData = { name: string; cost?: string; cooldown?: string; descri
 export type CustomField = { name: string; value: string }
 export type NpcButton = { label: string; action?: string; slug?: string }
 
+export type MenuItem = { label: string; url: string; visible?: boolean }
 export type SiteTexts = {
+  menuItems?: MenuItem[]
+  menuFont?: string
+  menuColor?: string
+  menuBg?: string
+  menuHoverColor?: string
+  discordLabel?: string
+  discordUrl?: string
+  discordVisible?: boolean
+  langVisible?: boolean
   heroEyebrow?: string
   heroTitle?: string
   heroSubtitle?: string

@@ -377,3 +377,70 @@ body { font-size: 17px; line-height: 1.65; }
 .core-preview { display: flex; align-items: center; gap: 14px; padding: 13px 15px; border: 1px dashed var(--line); background: #fffdf8; }
 .core-preview small { color: var(--subtle); font-size: 10px; letter-spacing: .12em; font-weight: 700; }
 .core-preview .core-badge { font-size: 21px; }
+
+/* ===== Menu: discord, idiomas, hamburguer, responsividade total ===== */
+.top-nav a { color: var(--menu-color, var(--muted)); }
+.top-nav a:hover, .top-nav a.active { color: var(--menu-hover, var(--gold-deep)); }
+.discord-button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 15px; border-radius: 999px; background: #5865f2; color: #fff; font-size: 13px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; transition: transform .18s ease, background .18s ease; }
+.discord-button:hover { background: #4752c4; transform: translateY(-1px); }
+.lang-select { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; }
+.lang-select select { border: 1px solid var(--line); background: var(--paper); color: var(--ink); padding: 8px 6px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.hamburger { display: none; flex-direction: column; justify-content: center; gap: 5px; width: 44px; height: 44px; padding: 10px; border: 1px solid var(--line); background: var(--paper); cursor: pointer; }
+.hamburger span { display: block; height: 2.5px; background: var(--blue); transition: transform .22s ease, opacity .22s ease; }
+.hamburger.open span:nth-child(1) { transform: translateY(7.5px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: translateY(-7.5px) rotate(-45deg); }
+.mobile-menu { display: none; }
+@media (max-width: 1024px) {
+  .header-inner { gap: 18px; padding: 0 20px; }
+  .top-nav { gap: 17px; }
+  .wiki-layout { grid-template-columns: 225px minmax(0, 1fr); }
+  .group-grid { grid-template-columns: repeat(2, 1fr); }
+  .category-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 860px) {
+  .top-nav, .wiki-sidebar, .lang-select { display: none; }
+  .hamburger { display: flex; }
+  .header-inner { min-height: 70px; padding: 0 14px; gap: 10px; flex-wrap: nowrap; }
+  .wiki-brand { min-width: 0; flex: 1; }
+  .wiki-brand img { height: 48px; }
+  .header-tools { gap: 9px; margin-left: 0; }
+  .discord-button { padding: 8px 12px; font-size: 12.5px; }
+  .search-trigger { font-size: 12px; }
+  .mobile-menu { display: block; border-top: 1px solid var(--line); background: var(--paper); padding: 16px 18px 24px; max-height: calc(100vh - 70px); overflow-y: auto; }
+  .mobile-nav { display: grid; gap: 4px; }
+  .mobile-nav a { padding: 13px 12px; font-size: 16.5px; font-weight: 700; color: var(--menu-color, var(--blue)); border-bottom: 1px solid var(--line); }
+  .mobile-nav a.active { color: var(--menu-hover, var(--gold-deep)); }
+  .mobile-nav .discord-button { justify-content: center; margin-top: 12px; color: #fff; border-bottom: 0; }
+  .mobile-lang { margin-top: 18px; }
+  .mobile-lang > span { font-size: 11px; letter-spacing: .13em; font-weight: 800; color: var(--subtle); text-transform: uppercase; }
+  .mobile-lang > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+  .mobile-lang button { padding: 10px 14px; border: 1px solid var(--line); background: #fffdf8; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+  .mobile-lang button.active { border-color: var(--gold); background: var(--blue-soft); color: var(--blue); }
+  .mobile-groups { margin-top: 16px; }
+  .mobile-groups details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  .mobile-groups summary { display: flex; justify-content: space-between; cursor: pointer; list-style: none; color: var(--blue); font: 700 16px Cinzel, serif; }
+  .mobile-groups summary::-webkit-details-marker { display: none; }
+  .mobile-groups details > div { display: grid; gap: 2px; padding: 10px 0 2px 4px; }
+  .mobile-groups a { padding: 8px 6px; font-size: 15.5px; color: #514c44; }
+  .wiki-layout { display: block; }
+  .group-grid, .category-grid, .entry-card-grid { grid-template-columns: 1fr; }
+  .home-columns { grid-template-columns: 1fr; }
+  .admin-editor, .appearance-grid { grid-template-columns: 1fr; }
+  .field-grid, .field-grid-3 { grid-template-columns: 1fr; }
+  .admin-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .admin-tabs button, .admin-tabs a { white-space: nowrap; }
+  .wiki-footer { flex-wrap: wrap; }
+  .selection-link-bar { width: calc(100vw - 20px); }
+}
+@media (max-width: 560px) {
+  .discord-button span { display: none; }
+  .discord-button { padding: 9px 11px; }
+  .search-trigger { display: none; }
+  .hero-copy h1 { font-size: 42px; }
+  .page-intro h1, .admin-heading h1 { font-size: 36px; }
+  .wiki-article h1 { font-size: 32px; }
+  .aqw-info > div { font-size: 16px; }
+  .admin-heading { flex-direction: column; align-items: flex-start; }
+  .form-actions { flex-wrap: wrap; }
+}

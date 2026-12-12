@@ -1,0 +1,223 @@
+import { useEffect, useState } from 'react'
+
+export type Lang = 'pt' | 'en' | 'es' | 'ph'
+export const LANGS: { value: Lang; label: string; flag: string }[] = [
+  { value: 'pt', label: 'PT-BR', flag: '🇧🇷' },
+  { value: 'en', label: 'EN-US', flag: '🇺🇸' },
+  { value: 'es', label: 'ES', flag: '🇪🇸' },
+  { value: 'ph', label: 'PH', flag: '🇵🇭' },
+]
+
+const KEY = 'aolwiki-lang'
+let current: Lang = (() => {
+  try {
+    const saved = window.localStorage.getItem(KEY)
+    return saved === 'en' || saved === 'es' || saved === 'ph' ? saved : 'pt'
+  } catch { return 'pt' }
+})()
+const listeners = new Set<() => void>()
+
+export function setLang(lang: Lang) {
+  current = lang
+  try { window.localStorage.setItem(KEY, lang) } catch { /* sem storage */ }
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang === 'en' ? 'en-US' : lang === 'es' ? 'es' : 'fil'
+  listeners.forEach((fn) => fn())
+}
+export function useLang(): Lang {
+  const [, force] = useState(0)
+  useEffect(() => {
+    const fn = () => force((n) => n + 1)
+    listeners.add(fn)
+    return () => { listeners.delete(fn) }
+  }, [])
+  return current
+}
+
+const DICT: Record<string, Record<Lang, string>> = {
+  home: { pt: 'Início', en: 'Home', es: 'Inicio', ph: 'Home' },
+  encyclopedia: { pt: 'Enciclopédia', en: 'Encyclopedia', es: 'Enciclopedia', ph: 'Ensiklopedya' },
+  news: { pt: 'Novidades', en: 'News', es: 'Novedades', ph: 'Balita' },
+  officialSite: { pt: 'Site Oficial', en: 'Official Site', es: 'Sitio Oficial', ph: 'Opisyal na Site' },
+  search: { pt: 'Buscar', en: 'Search', es: 'Buscar', ph: 'Maghanap' },
+  searchPlaceholder: { pt: 'Buscar mob, NPC, item, quest, localização...', en: 'Search monster, NPC, item, quest, location...', es: 'Buscar monstruo, NPC, objeto, misión, ubicación...', ph: 'Maghanap ng halimaw, NPC, item, quest, lokasyon...' },
+  wikiHome: { pt: 'Início da Wiki', en: 'Wiki Home', es: 'Inicio de la Wiki', ph: 'Home ng Wiki' },
+  world: { pt: 'Mundo', en: 'World', es: 'Mundo', ph: 'Mundo' },
+  items: { pt: 'Itens', en: 'Items', es: 'Objetos', ph: 'Mga Item' },
+  sidebarNoteTitle: { pt: 'A AOL WIKI', en: 'THE AOL WIKI', es: 'LA AOL WIKI', ph: 'ANG AOL WIKI' },
+  sidebarNote: { pt: 'O arquivo vivo do universo de Adventure of Liberty.', en: 'The living archive of the Adventure of Liberty universe.', es: 'El archivo vivo del universo de Adventure of Liberty.', ph: 'Ang buhay na archive ng uniberso ng Adventure of Liberty.' },
+  footerRight: { pt: 'Uma enciclopédia construída pela comunidade.', en: 'An encyclopedia built by the community.', es: 'Una enciclopedia construida por la comunidad.', ph: 'Isang ensiklopedya na ginawa ng komunidad.' },
+  heroEyebrow: { pt: 'A ENCICLOPÉDIA OFICIAL', en: 'THE OFFICIAL ENCYCLOPEDIA', es: 'LA ENCICLOPEDIA OFICIAL', ph: 'ANG OPISYAL NA ENSIKLOPEDYA' },
+  heroSubtitle: { pt: 'O arquivo vivo do mundo, dos itens e das histórias de Adventure of Liberty.', en: 'The living archive of the world, items and stories of Adventure of Liberty.', es: 'El archivo vivo del mundo, los objetos y las historias de Adventure of Liberty.', ph: 'Ang buhay na archive ng mundo, mga item at kwento ng Adventure of Liberty.' },
+  exploreEncyclopedia: { pt: 'Explorar enciclopédia', en: 'Explore the encyclopedia', es: 'Explorar la enciclopedia', ph: 'Tuklasin ang ensiklopedya' },
+  seeNews: { pt: 'Ver novidades', en: 'See news', es: 'Ver novedades', ph: 'Tingnan ang balita' },
+  universeStructure: { pt: 'A estrutura do universo', en: 'The structure of the universe', es: 'La estructura del universo', ph: 'Ang istruktura ng uniberso' },
+  sections: { pt: 'seções', en: 'sections', es: 'secciones', ph: 'seksyon' },
+  articles: { pt: 'artigos', en: 'articles', es: 'artículos', ph: 'artikulo' },
+  categoriesReady: { pt: 'categorias prontas para receber conteúdo.', en: 'categories ready to receive content.', es: 'categorías listas para recibir contenido.', ph: 'kategoryang handa nang tumanggap ng nilalaman.' },
+  recentlyUpdated: { pt: 'Atualizado recentemente', en: 'Recently updated', es: 'Actualizado recientemente', ph: 'Kamakailang na-update' },
+  latestRecords: { pt: 'Últimos registros', en: 'Latest records', es: 'Últimos registros', ph: 'Pinakabagong tala' },
+  nextChapter: { pt: 'O próximo capítulo começa aqui.', en: 'The next chapter starts here.', es: 'El próximo capítulo comienza aquí.', ph: 'Dito nagsisimula ang susunod na kabanata.' },
+  newsText: { pt: 'Quando a equipe publicar atualizações, elas aparecerão nesta área. A base já está pronta para abrigar lançamentos e notas do mundo.', en: 'When the team publishes updates, they will appear here. The foundation is ready for releases and world notes.', es: 'Cuando el equipo publique actualizaciones, aparecerán aquí. La base ya está lista para lanzamientos y notas del mundo.', ph: 'Kapag naglathala ang team ng mga update, lalabas ang mga ito dito. Handa na ang pundasyon para sa mga release at tala ng mundo.' },
+  archive: { pt: 'ARQUIVO AOL', en: 'AOL ARCHIVE', es: 'ARCHIVO AOL', ph: 'ARCHIVE NG AOL' },
+  worldBuilding: { pt: 'MUNDO EM CONSTRUÇÃO', en: 'WORLD UNDER CONSTRUCTION', es: 'MUNDO EN CONSTRUCCIÓN', ph: 'MUNDONG GINAGAWA PA' },
+  referenceIndex: { pt: 'ÍNDICE DE REFERÊNCIA', en: 'REFERENCE INDEX', es: 'ÍNDICE DE REFERENCIA', ph: 'INDEKS NG SANGGUNIAN' },
+  encyclopediaIntro: { pt: 'Explore a estrutura de referência do universo AOL. Todas as seções podem ser preenchidas pelo painel administrativo.', en: 'Explore the reference structure of the AOL universe. Every section can be filled from the admin panel.', es: 'Explora la estructura de referencia del universo AOL. Todas las secciones pueden completarse desde el panel administrativo.', ph: 'Tuklasin ang istruktura ng sanggunian ng uniberso ng AOL. Maaaring punan ang bawat seksyon mula sa admin panel.' },
+  updatesArchive: { pt: 'ARQUIVO DE ATUALIZAÇÕES', en: 'UPDATES ARCHIVE', es: 'ARCHIVO DE ACTUALIZACIONES', ph: 'ARCHIVE NG MGA UPDATE' },
+  updatesIntro: { pt: 'Atualizações e registros de Adventure of Liberty.', en: 'Updates and records from Adventure of Liberty.', es: 'Actualizaciones y registros de Adventure of Liberty.', ph: 'Mga update at tala mula sa Adventure of Liberty.' },
+  emptyTitle: { pt: 'ainda está vazio.', en: 'is still empty.', es: 'aún está vacío.', ph: 'ay wala pang laman.' },
+  storyStarts: { pt: 'A história começa aqui.', en: 'The story starts here.', es: 'La historia comienza aquí.', ph: 'Dito nagsisimula ang kwento.' },
+  emptyText: { pt: 'Esta seção já está criada na AOL Wiki, mas ainda não possui registros. Use o painel administrativo para adicionar o primeiro conteúdo.', en: 'This section already exists in the AOL Wiki, but has no records yet. Use the admin panel to add the first content.', es: 'Esta sección ya está creada en la AOL Wiki, pero aún no tiene registros. Usa el panel administrativo para añadir el primer contenido.', ph: 'Ginawa na ang seksyong ito sa AOL Wiki, ngunit wala pa itong tala. Gamitin ang admin panel upang idagdag ang unang nilalaman.' },
+  inDevelopment: { pt: 'Em desenvolvimento.', en: 'In development.', es: 'En desarrollo.', ph: 'Ginagawa pa.' },
+  noSummary: { pt: 'Sem resumo.', en: 'No summary.', es: 'Sin resumen.', ph: 'Walang buod.' },
+  levelShort: { pt: 'Nv.', en: 'Lv.', es: 'Nv.', ph: 'Lv.' },
+  searchIn: { pt: 'Buscar em', en: 'Search in', es: 'Buscar en', ph: 'Maghanap sa' },
+  allTypes: { pt: 'Todos os tipos', en: 'All types', es: 'Todos los tipos', ph: 'Lahat ng uri' },
+  of: { pt: 'de', en: 'of', es: 'de', ph: 'ng' },
+  loadingSection: { pt: 'Carregando registros desta seção…', en: 'Loading records from this section…', es: 'Cargando registros de esta sección…', ph: 'Nilo-load ang mga tala ng seksyong ito…' },
+  noneFound: { pt: 'Nenhum registro encontrado com esse filtro.', en: 'No records found with that filter.', es: 'Ningún registro encontrado con ese filtro.', ph: 'Walang nakitang tala sa filter na iyon.' },
+  sectionOf: { pt: 'da AOL Wiki.', en: 'section of the AOL Wiki.', es: 'de la AOL Wiki.', ph: 'na seksyon ng AOL Wiki.' },
+  theSection: { pt: 'A seção de', en: 'The', es: 'La sección de', ph: 'Ang' },
+  description: { pt: 'Descrição', en: 'Description', es: 'Descripción', ph: 'Paglalarawan' },
+  image: { pt: 'Imagem', en: 'Image', es: 'Imagen', ph: 'Larawan' },
+  clickToSee: { pt: 'clique para ver', en: 'click to view', es: 'clic para ver', ph: 'i-click para makita' },
+  version: { pt: 'VERSÃO', en: 'VERSION', es: 'VERSIÓN', ph: 'BERSYON' },
+  type: { pt: 'Tipo', en: 'Type', es: 'Tipo', ph: 'Uri' },
+  section: { pt: 'Seção', en: 'Section', es: 'Sección', ph: 'Seksyon' },
+  location: { pt: 'Localização', en: 'Location', es: 'Ubicación', ph: 'Lokasyon' },
+  map: { pt: 'Mapa', en: 'Map', es: 'Mapa', ph: 'Mapa' },
+  difficulty: { pt: 'Dificuldade', en: 'Difficulty', es: 'Dificultad', ph: 'Hirap' },
+  rarity: { pt: 'Raridade', en: 'Rarity', es: 'Rareza', ph: 'Bihira' },
+  price: { pt: 'Preço', en: 'Price', es: 'Precio', ph: 'Presyo' },
+  sellback: { pt: 'Venda', en: 'Sellback', es: 'Venta', ph: 'Benta' },
+  weaponDamage: { pt: 'Dano da arma', en: 'Weapon Damage', es: 'Daño del arma', ph: 'Pinsala ng Sandata' },
+  statModel: { pt: 'Modelo de atributos', en: 'Stat Model', es: 'Modelo de atributos', ph: 'Modelo ng Stats' },
+  damage: { pt: 'Dano', en: 'Damage', es: 'Daño', ph: 'Pinsala' },
+  defense: { pt: 'Defesa', en: 'Defense', es: 'Defensa', ph: 'Depensa' },
+  attack: { pt: 'Ataque', en: 'Attack', es: 'Ataque', ph: 'Atake' },
+  attacks: { pt: 'Ataques', en: 'Attacks', es: 'Ataques', ph: 'Mga Atake' },
+  skills: { pt: 'Habilidades', en: 'Skills', es: 'Habilidades', ph: 'Mga Skill' },
+  cost: { pt: 'Custo', en: 'Cost', es: 'Costo', ph: 'Gastos' },
+  dialogue: { pt: 'Diálogo', en: 'Dialogue', es: 'Diálogo', ph: 'Diyalogo' },
+  options: { pt: 'Opções', en: 'Options', es: 'Opciones', ph: 'Mga Opsyon' },
+  quests: { pt: 'Quests', en: 'Quests', es: 'Misiones', ph: 'Mga Quest' },
+  questDetails: { pt: 'Detalhes da quest', en: 'Quest details', es: 'Detalles de la misión', ph: 'Detalye ng quest' },
+  behavior: { pt: 'Comportamento', en: 'Behavior', es: 'Comportamiento', ph: 'Pag-uugali' },
+  howToObtain: { pt: 'Como obter', en: 'How to obtain', es: 'Cómo obtener', ph: 'Paano makuha' },
+  howToReach: { pt: 'Como chegar', en: 'How to reach', es: 'Cómo llegar', ph: 'Paano makarating' },
+  drops: { pt: 'Drops', en: 'Drops', es: 'Botines', ph: 'Mga Drop' },
+  tempDrops: { pt: 'Drops temporários', en: 'Temporary drops', es: 'Botines temporales', ph: 'Pansamantalang drop' },
+  shop: { pt: 'Loja', en: 'Shop', es: 'Tienda', ph: 'Tindahan' },
+  shopItems: { pt: 'Itens da loja', en: 'Shop items', es: 'Objetos de la tienda', ph: 'Mga item sa tindahan' },
+  openShop: { pt: 'Abrir página da loja', en: 'Open shop page', es: 'Abrir página de la tienda', ph: 'Buksan ang pahina ng tindahan' },
+  monstersHere: { pt: 'Monstros neste local', en: 'Monsters in this location', es: 'Monstruos en este lugar', ph: 'Mga halimaw sa lugar na ito' },
+  npcsHere: { pt: 'NPCs neste local', en: 'NPCs in this location', es: 'NPCs en este lugar', ph: 'Mga NPC sa lugar na ito' },
+  questsHere: { pt: 'Quests neste local', en: 'Quests in this location', es: 'Misiones en este lugar', ph: 'Mga quest sa lugar na ito' },
+  shopsHere: { pt: 'Lojas neste local', en: 'Shops in this location', es: 'Tiendas en este lugar', ph: 'Mga tindahan sa lugar na ito' },
+  locations: { pt: 'Localizações', en: 'Locations', es: 'Ubicaciones', ph: 'Mga Lokasyon' },
+  gallery: { pt: 'Galeria', en: 'Gallery', es: 'Galería', ph: 'Gallery' },
+  specialEffects: { pt: 'Efeitos especiais', en: 'Special Effects', es: 'Efectos especiales', ph: 'Mga Espesyal na Epekto' },
+  notes: { pt: 'Notas', en: 'Notes', es: 'Notas', ph: 'Mga Tala' },
+  curiosities: { pt: 'Curiosidades', en: 'Curiosities', es: 'Curiosidades', ph: 'Mga Kaalaman' },
+  seeAlso: { pt: 'Veja também', en: 'Also see', es: 'Véase también', ph: 'Tingnan din' },
+  lastUpdate: { pt: 'Última atualização:', en: 'Last updated:', es: 'Última actualización:', ph: 'Huling na-update:' },
+  loading: { pt: 'Carregando conteúdo…', en: 'Loading content…', es: 'Cargando contenido…', ph: 'Nilo-load ang nilalaman…' },
+  record: { pt: 'Registro', en: 'Record', es: 'Registro', ph: 'Tala' },
+  requirements: { pt: 'Requisitos:', en: 'Requirements:', es: 'Requisitos:', ph: 'Mga Kinakailangan:' },
+  howToComplete: { pt: 'Como concluir', en: 'How to complete', es: 'Cómo completar', ph: 'Paano tapusin' },
+  requiredItems: { pt: 'Itens necessários', en: 'Required items', es: 'Objetos necesarios', ph: 'Mga kailangang item' },
+  rewards: { pt: 'Recompensas', en: 'Rewards', es: 'Recompensas', ph: 'Mga Gantimpala' },
+  gold: { pt: 'de ouro', en: 'Gold', es: 'de oro', ph: 'Ginto' },
+  reputation: { pt: 'de reputação', en: 'reputation', es: 'de reputación', ph: 'reputasyon' },
+  openQuest: { pt: 'Abrir página da quest', en: 'Open quest page', es: 'Abrir página de la misión', ph: 'Buksan ang pahina ng quest' },
+  startsWith: { pt: 'Começa com:', en: 'Starts with:', es: 'Comienza con:', ph: 'Nagsisimula kay:' },
+  previous: { pt: 'Anterior:', en: 'Previous:', es: 'Anterior:', ph: 'Nakaraan:' },
+  next: { pt: 'Próxima:', en: 'Next:', es: 'Siguiente:', ph: 'Susunod:' },
+  item: { pt: 'Item', en: 'Item', es: 'Objeto', ph: 'Item' },
+  quantity: { pt: 'Qtd.', en: 'Qty.', es: 'Cant.', ph: 'Dami' },
+  chance: { pt: 'Chance', en: 'Chance', es: 'Probabilidad', ph: 'Tsansa' },
+  duringQuest: { pt: 'Durante a quest', en: 'During the quest', es: 'Durante la misión', ph: 'Sa panahon ng quest' },
+  rare: { pt: 'RARO', en: 'RARE', es: 'RARO', ph: 'BIHIRA' },
+  place: { pt: 'Local', en: 'Place', es: 'Lugar', ph: 'Lugar' },
+  screen: { pt: 'Tela / área', en: 'Screen / area', es: 'Pantalla / área', ph: 'Screen / lugar' },
+  observation: { pt: 'Observação', en: 'Note', es: 'Observación', ph: 'Tala' },
+  titleRole: { pt: 'Título / Cargo', en: 'Title / Role', es: 'Título / Cargo', ph: 'Titulo / Tungkulin' },
+  faction: { pt: 'Facção', en: 'Faction', es: 'Facción', ph: 'Paksyon' },
+  level: { pt: 'Nível', en: 'Level', es: 'Nivel', ph: 'Antas' },
+  levelRange: { pt: 'Faixa de nível', en: 'Level range', es: 'Rango de nivel', ph: 'Saklaw ng antas' },
+  hp: { pt: 'HP (vida)', en: 'HP (health)', es: 'HP (vida)', ph: 'HP (buhay)' },
+  attributes: { pt: 'Atributos', en: 'Attributes', es: 'Atributos', ph: 'Mga Katangian' },
+  element: { pt: 'Elemento', en: 'Element', es: 'Elemento', ph: 'Elemento' },
+  weaknesses: { pt: 'Fraquezas', en: 'Weaknesses', es: 'Debilidades', ph: 'Mga Kahinaan' },
+  resistances: { pt: 'Resistências', en: 'Resistances', es: 'Resistencias', ph: 'Mga Resistensya' },
+  levelRequired: { pt: 'Nível necessário', en: 'Level required', es: 'Nivel necesario', ph: 'Kailangang antas' },
+  weapon: { pt: 'Arma', en: 'Weapon', es: 'Arma', ph: 'Sandata' },
+  locationType: { pt: 'Tipo de local', en: 'Location type', es: 'Tipo de lugar', ph: 'Uri ng lugar' },
+  access: { pt: 'Acesso / comando', en: 'Access / command', es: 'Acceso / comando', ph: 'Access / utos' },
+  owner: { pt: 'Dono / responsável', en: 'Owner / responsible', es: 'Dueño / responsable', ph: 'May-ari / responsable' },
+  eventDate: { pt: 'Data do evento', en: 'Event date', es: 'Fecha del evento', ph: 'Petsa ng event' },
+  gender: { pt: 'Gênero / versão', en: 'Gender / version', es: 'Género / versión', ph: 'Kasarian / bersyon' },
+  cookieTitle: { pt: 'Cookies e tecnologias semelhantes', en: 'Cookies and similar technologies', es: 'Cookies y tecnologías similares', ph: 'Cookies at katulad na teknolohiya' },
+  cookieText: { pt: 'Usamos cookies essenciais para manter a AOL Wiki funcionando e, somente com sua autorização, tecnologias opcionais para entender o uso do site e melhorar sua experiência.', en: 'We use essential cookies to keep the AOL Wiki working and, only with your permission, optional technologies to understand site usage and improve your experience.', es: 'Usamos cookies esenciales para que la AOL Wiki funcione y, solo con tu autorización, tecnologías opcionales para entender el uso del sitio y mejorar tu experiencia.', ph: 'Gumagamit kami ng mahahalagang cookies upang gumana ang AOL Wiki at, sa iyong pahintulot lamang, mga opsyonal na teknolohiya upang maunawaan ang paggamit ng site at mapabuti ang iyong karanasan.' },
+  cookiePrivacy: { pt: 'SUA PRIVACIDADE', en: 'YOUR PRIVACY', es: 'TU PRIVACIDAD', ph: 'ANG IYONG PRIVACY' },
+  rejectOptional: { pt: 'Recusar não essenciais', en: 'Reject non-essential', es: 'Rechazar no esenciales', ph: 'Tanggihan ang hindi mahalaga' },
+  onlyNecessary: { pt: 'Somente necessários', en: 'Only necessary', es: 'Solo necesarios', ph: 'Mahahalaga lamang' },
+  acceptAll: { pt: 'Aceitar todos', en: 'Accept all', es: 'Aceptar todos', ph: 'Tanggapin lahat' },
+  menu: { pt: 'Menu', en: 'Menu', es: 'Menú', ph: 'Menu' },
+  language: { pt: 'Idioma', en: 'Language', es: 'Idioma', ph: 'Wika' },
+}
+
+export function t(lang: Lang, key: string): string {
+  return DICT[key]?.[lang] ?? DICT[key]?.pt ?? key
+}
+
+export const CATEGORY_I18N: Record<string, Record<Lang, string>> = {
+  events: { pt: 'Eventos', en: 'Events', es: 'Eventos', ph: 'Mga Event' },
+  factions: { pt: 'Facções', en: 'Factions', es: 'Facciones', ph: 'Mga Paksyon' },
+  'game-menu': { pt: 'Menu do Jogo', en: 'Game Menu', es: 'Menú del Juego', ph: 'Menu ng Laro' },
+  locations: { pt: 'Localizações', en: 'Locations', es: 'Ubicaciones', ph: 'Mga Lokasyon' },
+  monsters: { pt: 'Monstros', en: 'Monsters', es: 'Monstruos', ph: 'Mga Halimaw' },
+  npcs: { pt: 'NPCs', en: 'NPCs', es: 'NPCs', ph: 'Mga NPC' },
+  quests: { pt: 'Missões', en: 'Quests', es: 'Misiones', ph: 'Mga Quest' },
+  'the-story': { pt: 'A História', en: 'The Story', es: 'La Historia', ph: 'Ang Kwento' },
+  shops: { pt: 'Lojas', en: 'Shops', es: 'Tiendas', ph: 'Mga Tindahan' },
+  'hair-shops': { pt: 'Lojas de Cabelo', en: 'Hair Shops', es: 'Tiendas de Cabello', ph: 'Mga Tindahan ng Buhok' },
+  armors: { pt: 'Armaduras', en: 'Armors', es: 'Armaduras', ph: 'Mga Baluti' },
+  'capes-back-items': { pt: 'Capas e Costas', en: 'Capes & Back Items', es: 'Capas y Espalda', ph: 'Mga Kapa at Likod' },
+  classes: { pt: 'Classes', en: 'Classes', es: 'Clases', ph: 'Mga Klase' },
+  'helmets-hoods': { pt: 'Elmos e Capuzes', en: 'Helmets & Hoods', es: 'Cascos y Capuchas', ph: 'Mga Helmet at Hood' },
+  'floor-items': { pt: 'Drops', en: 'Drops', es: 'Botines', ph: 'Mga Drop' },
+  'misc-items': { pt: 'Itens Diversos', en: 'Misc. Items', es: 'Objetos Varios', ph: 'Iba pang Item' },
+  'use-items': { pt: 'Itens de Consumo', en: 'Use Items', es: 'Objetos de Consumo', ph: 'Mga Consumable' },
+  necklaces: { pt: 'Colares', en: 'Necklaces', es: 'Collares', ph: 'Mga Kwintas' },
+  pets: { pt: 'Pets', en: 'Pets', es: 'Mascotas', ph: 'Mga Pet' },
+  weapons: { pt: 'Armas', en: 'Weapons', es: 'Armas', ph: 'Mga Sandata' },
+  axes: { pt: 'Machados', en: 'Axes', es: 'Hachas', ph: 'Mga Palakol' },
+  bows: { pt: 'Arcos', en: 'Bows', es: 'Arcos', ph: 'Mga Busog' },
+  daggers: { pt: 'Adagas', en: 'Daggers', es: 'Dagas', ph: 'Mga Punyal' },
+  gauntlets: { pt: 'Manoplas', en: 'Gauntlets', es: 'Guanteletes', ph: 'Mga Gauntlet' },
+  guns: { pt: 'Armas de Fogo', en: 'Guns', es: 'Armas de Fuego', ph: 'Mga Baril' },
+  handguns: { pt: 'Pistolas', en: 'HandGuns', es: 'Pistolas', ph: 'Mga Pistola' },
+  maces: { pt: 'Maças', en: 'Maces', es: 'Mazas', ph: 'Mga Mace' },
+  polearms: { pt: 'Armas de Haste', en: 'Polearms', es: 'Armas de Asta', ph: 'Mga Polearm' },
+  rifles: { pt: 'Rifles', en: 'Rifles', es: 'Rifles', ph: 'Mga Rifle' },
+  staffs: { pt: 'Cajados', en: 'Staffs', es: 'Bastones', ph: 'Mga Staff' },
+  swords: { pt: 'Espadas', en: 'Swords', es: 'Espadas', ph: 'Mga Espada' },
+  wands: { pt: 'Varinhas', en: 'Wands', es: 'Varitas', ph: 'Mga Wand' },
+  whips: { pt: 'Chicotes', en: 'Whips', es: 'Látigos', ph: 'Mga Latigo' },
+}
+
+export const TYPE_I18N: Record<string, Record<Lang, string>> = {
+  npc: { pt: 'NPC', en: 'NPC', es: 'NPC', ph: 'NPC' },
+  mob: { pt: 'Monstro / Mob', en: 'Monster / Mob', es: 'Monstruo / Mob', ph: 'Halimaw / Mob' },
+  boss: { pt: 'Boss / Chefe', en: 'Boss', es: 'Jefe', ph: 'Boss' },
+  item: { pt: 'Item', en: 'Item', es: 'Objeto', ph: 'Item' },
+  arma: { pt: 'Arma', en: 'Weapon', es: 'Arma', ph: 'Sandata' },
+  armadura: { pt: 'Armadura', en: 'Armor', es: 'Armadura', ph: 'Baluti' },
+  classe: { pt: 'Classe', en: 'Class', es: 'Clase', ph: 'Klase' },
+  localizacao: { pt: 'Localização / Mapa', en: 'Location / Map', es: 'Ubicación / Mapa', ph: 'Lokasyon / Mapa' },
+  quest: { pt: 'Quest / Missão', en: 'Quest', es: 'Misión', ph: 'Quest' },
+  loja: { pt: 'Loja', en: 'Shop', es: 'Tienda', ph: 'Tindahan' },
+  pet: { pt: 'Pet', en: 'Pet', es: 'Mascota', ph: 'Pet' },
+  evento: { pt: 'Evento', en: 'Event', es: 'Evento', ph: 'Event' },
+  pagina: { pt: 'Página genérica', en: 'Generic page', es: 'Página genérica', ph: 'Pangkalahatang pahina' },
+}

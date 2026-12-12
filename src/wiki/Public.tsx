@@ -1,6 +1,8 @@
 import { FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import type { CoreOption, QuestData, SiteTexts, WikiCategory, WikiEntry, WikiSettings } from './types'
+import { LANGS, setLang, t, useLang } from './i18n'
+import { useTranslatedEntry } from './translate'
 import {
   CoreBadge, EntryRef, LinkedText, RichText, Stars, categoryPath, categoryTitle, entryCover, formatDate, getCategory,
   groupCategories, groupLabel, inferType, parseImages, tagList, typeLabel,
@@ -16,8 +18,10 @@ export type PublicData = {
   error: string
 }
 
-export function Header({ entries, settings, texts }: { entries: WikiEntry[]; settings: WikiSettings | null; texts: SiteTexts }) {
+export function Header({ entries, settings, texts, categories }: { entries: WikiEntry[]; settings: WikiSettings | null; texts: SiteTexts; categories: WikiCategory[] }) {
+  const lang = useLang()
   const [searchOpen, setSearchOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
   const q = query.trim().toLowerCase()
@@ -32,33 +36,92 @@ export function Header({ entries, settings, texts }: { entries: WikiEntry[]; set
     if (results[0]) navigate(`/entry/${results[0].slug}`)
     setSearchOpen(false)
   }
+  const closeMenu = () => setMenuOpen(false)
+  const groups = groupCategories(categories, lang)
+  const menuItems = (texts.menuItems?.length ? texts.menuItems : [
+    { label: t(lang, 'home'), url: '/' },
+    { label: t(lang, 'encyclopedia'), url: '/encyclopedia' },
+    { label: t(lang, 'news'), url: '/new-releases' },
+    { label: texts.mainSiteLabel || t(lang, 'officialSite'), url: texts.mainSiteUrl || 'https://adventureofliberty.com/' },
+  ]).filter((item) => item.visible !== false && item.label && item.url)
+  const menuStyle = {
+    ...(texts.menuBg ? { background: texts.menuBg } : {}),
+    ...(texts.menuFont ? { fontFamily: texts.menuFont } : {}),
+    ...(texts.menuColor ? { ['--menu-color' as string]: texts.menuColor } : {}),
+    ...(texts.menuHoverColor ? { ['--menu-hover' as string]: texts.menuHoverColor } : {}),
+  } as React.CSSProperties
+  const renderItem = (item: { label: string; url: string }, onClick?: () => void) => item.url.startsWith('/')
+    ? <NavLink key={item.label + item.url} to={item.url} onClick={onClick}>{item.label}</NavLink>
+    : <a key={item.label + item.url} href={item.url} target="_blank" rel="noreferrer" onClick={onClick}>{item.label} ↗</a>
   return (
-    <header className="wiki-header">
+    <header className="wiki-header" style={menuStyle}>
       <div className="header-inner">
-        <Link to="/" className="wiki-brand"><img src={settings?.logo_url || 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'} alt={settings?.site_title || 'Adventure of Liberty'} /></Link>
+        <Link to="/" className="wiki-brand" onClick={closeMenu}><img src={settings?.logo_url || 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'} alt={settings?.site_title || 'Adventure of Liberty'} /></Link>
         <nav className="top-nav">
-          <NavLink to="/">Início</NavLink>
-          <NavLink to="/encyclopedia">Enciclopédia</NavLink>
-          <NavLink to="/new-releases">Novidades</NavLink>
-          <a href={texts.mainSiteUrl || 'https://adventureofliberty.com/'} target="_blank" rel="noreferrer">{texts.mainSiteLabel || 'Site Oficial'} ↗</a>
+          {menuItems.map((item) => renderItem(item))}
         </nav>
         <div className="header-tools">
-          <button className="search-trigger" onClick={() => setSearchOpen((open) => !open)} aria-expanded={searchOpen}>Buscar <span>⌄</span></button>
+          {texts.discordVisible !== false && (
+          <a className="discord-button" href={texts.discordUrl || 'https://discord.gg/CAfmBDkgA'} target="_blank" rel="noreferrer" title={`Discord — ${texts.discordLabel || 'AOL Oficial'}`}>
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.93-1.51 13.78 13.78 0 0 0-.64 1.28 18.27 18.27 0 0 0-5.5 0 13.78 13.78 0 0 0-.64-1.28h-.05A19.74 19.74 0 0 0 3.64 4.37C.53 9.05-.32 13.58.1 18.06a19.93 19.93 0 0 0 6.04 3.03c.24-.33.48-.68.69-1.04a12.9 12.9 0 0 1-1.08-.52c.09-.06.18-.13.27-.2a14.2 14.2 0 0 0 12.04 0c.09.07.18.14.27.2-.35.2-.71.37-1.08.52.21.36.45.71.69 1.04a19.84 19.84 0 0 0 6.03-3.03c.5-5.18-.84-9.68-3.65-13.69ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42s.95-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42s.95-2.42 2.15-2.42c1.22 0 2.18 1.1 2.16 2.42 0 1.34-.94 2.42-2.16 2.42Z"/></svg>
+            <span>{texts.discordLabel || 'AOL Oficial'}</span>
+          </a>
+          )}
+          {texts.langVisible !== false && (
+          <label className="lang-select" title={t(lang, 'language')}>
+            <span aria-hidden="true">🌐</span>
+            <select value={lang} onChange={(e) => setLang(e.target.value as typeof lang)} aria-label={t(lang, 'language')}>
+              {LANGS.map((l) => <option key={l.value} value={l.value}>{l.flag} {l.label}</option>)}
+            </select>
+          </label>
+          )}
+          <button className="search-trigger" onClick={() => setSearchOpen((open) => !open)} aria-expanded={searchOpen}>{t(lang, 'search')} <span>⌄</span></button>
+          <button className={`hamburger ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen((open) => !open)} aria-expanded={menuOpen} aria-label={t(lang, 'menu')}>
+            <span /><span /><span />
+          </button>
         </div>
       </div>
+      {menuOpen && (
+        <div className="mobile-menu">
+          <nav className="mobile-nav">
+            {menuItems.map((item) => renderItem(item, closeMenu))}
+            {texts.discordVisible !== false && (
+              <a className="discord-button mobile" href={texts.discordUrl || 'https://discord.gg/CAfmBDkgA'} target="_blank" rel="noreferrer">Discord — {texts.discordLabel || 'AOL Oficial'}</a>
+            )}
+          </nav>
+          {texts.langVisible !== false && (
+          <div className="mobile-lang">
+            <span>{t(lang, 'language')}</span>
+            <div>
+              {LANGS.map((l) => (
+                <button key={l.value} type="button" className={lang === l.value ? 'active' : ''} onClick={() => setLang(l.value)}>{l.flag} {l.label}</button>
+              ))}
+            </div>
+          </div>
+          )}
+          <div className="mobile-groups">
+            {groups.map((group) => (
+              <details key={group.slug}>
+                <summary>{group.title}<span>⌄</span></summary>
+                <div>{group.categories.map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
+              </details>
+            ))}
+          </div>
+        </div>
+      )}
       {searchOpen && (
         <div className="search-panel">
           <form onSubmit={go}>
-            <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar mob, NPC, item, quest, localização..." />
-            <button>Buscar</button>
+            <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(lang, 'searchPlaceholder')} />
+            <button>{t(lang, 'search')}</button>
           </form>
           {q && (
             <div className="search-results">
               {results.length ? results.map((entry) => (
                 <button key={entry.slug} onClick={() => { navigate(`/entry/${entry.slug}`); setSearchOpen(false) }}>
-                  <span>{entry.title}</span><small>{typeLabel(inferType(entry))}</small>
+                  <span>{entry.title}</span><small>{typeLabel(inferType(entry), lang)}</small>
                 </button>
-              )) : <span>Nenhum artigo encontrado.</span>}
+              )) : <span>{t(lang, 'noneFound')}</span>}
             </div>
           )}
         </div>
@@ -69,6 +132,7 @@ export function Header({ entries, settings, texts }: { entries: WikiEntry[]; set
 
 const COOKIE_CONSENT_KEY = 'aolwiki-cookie-consent'
 export function CookieBanner() {
+  const lang = useLang()
   const [visible, setVisible] = useState(false)
   useEffect(() => { setVisible(window.localStorage.getItem(COOKIE_CONSENT_KEY) === null) }, [])
   const choose = (choice: string) => { window.localStorage.setItem(COOKIE_CONSENT_KEY, choice); setVisible(false) }
@@ -76,44 +140,46 @@ export function CookieBanner() {
   return (
     <aside className="cookie-banner" role="dialog" aria-label="Preferências de cookies">
       <div>
-        <span className="eyebrow">SUA PRIVACIDADE</span>
-        <h2>Cookies e tecnologias semelhantes</h2>
-        <p>Usamos cookies essenciais para manter a AOL Wiki funcionando e, somente com sua autorização, tecnologias opcionais para entender o uso do site e melhorar sua experiência.</p>
+        <span className="eyebrow">{t(lang, 'cookiePrivacy')}</span>
+        <h2>{t(lang, 'cookieTitle')}</h2>
+        <p>{t(lang, 'cookieText')}</p>
       </div>
       <div className="cookie-actions">
-        <button type="button" className="cookie-secondary" onClick={() => choose('rejected')}>Recusar não essenciais</button>
-        <button type="button" className="cookie-secondary" onClick={() => choose('necessary')}>Somente necessários</button>
-        <button type="button" className="gold-button" onClick={() => choose('all')}>Aceitar todos</button>
+        <button type="button" className="cookie-secondary" onClick={() => choose('rejected')}>{t(lang, 'rejectOptional')}</button>
+        <button type="button" className="cookie-secondary" onClick={() => choose('necessary')}>{t(lang, 'onlyNecessary')}</button>
+        <button type="button" className="gold-button" onClick={() => choose('all')}>{t(lang, 'acceptAll')}</button>
       </div>
     </aside>
   )
 }
 
 function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts: SiteTexts }) {
-  const groups = groupCategories(categories)
+  const lang = useLang()
+  const groups = groupCategories(categories, lang)
   return (
     <aside className="wiki-sidebar">
-      <Link className="sidebar-home" to="/"><span className="home-glyph">⌂</span><span>Início da Wiki</span></Link>
+      <Link className="sidebar-home" to="/"><span className="home-glyph">⌂</span><span>{t(lang, 'wikiHome')}</span></Link>
       <div className="sidebar-menu">
         {groups.map((group) => (
           <details key={group.slug}>
             <summary>{group.title}<span>⌄</span></summary>
-            <div>{group.categories.map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category)}</Link>)}</div>
+            <div>{group.categories.map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
           </details>
         ))}
       </div>
       <div className="sidebar-note">
-        <span>{texts.sidebarNoteTitle || 'A AOL WIKI'}</span>
-        <p>{texts.sidebarNote || 'O arquivo vivo do universo de Adventure of Liberty.'}</p>
+        <span>{texts.sidebarNoteTitle || t(lang, 'sidebarNoteTitle')}</span>
+        <p>{texts.sidebarNote || t(lang, 'sidebarNote')}</p>
       </div>
     </aside>
   )
 }
 
 export function Layout({ children, data }: { children: ReactNode; data: PublicData }) {
+  const lang = useLang()
   return (
     <>
-      <Header entries={data.entries} settings={data.settings} texts={data.texts} />
+      <Header entries={data.entries} settings={data.settings} texts={data.texts} categories={data.categories} />
       <div className="wiki-layout">
         <WikiSidebar categories={data.categories} texts={data.texts} />
         <main className="wiki-main">{children}</main>
@@ -121,25 +187,27 @@ export function Layout({ children, data }: { children: ReactNode; data: PublicDa
       <footer className="wiki-footer">
         <img className="footer-logo" src={data.settings?.logo_url || 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'} alt="Adventure of Liberty" />
         <span>{data.texts.footerLeft || `© ${data.settings?.site_title || 'Adventure of Liberty Wiki'}`}</span>
-        <span>{data.texts.footerRight || 'Uma enciclopédia construída pela comunidade.'}</span>
+        <span>{data.texts.footerRight || t(lang, 'footerRight')}</span>
       </footer>
     </>
   )
 }
 
 function EmptyState({ category }: { category?: WikiCategory }) {
+  const lang = useLang()
   return (
     <div className="empty-wiki">
       <div className="empty-glyph">✦</div>
-      <h2>{category ? `${categoryTitle(category)} ainda está vazio.` : 'A história começa aqui.'}</h2>
-      <p>Esta seção já está criada na AOL Wiki, mas ainda não possui registros. Use o painel administrativo para adicionar o primeiro conteúdo.</p>
-      <span className="development-note">Em desenvolvimento.</span>
+      <h2>{category ? `${categoryTitle(category, lang)} ${t(lang, 'emptyTitle')}` : t(lang, 'storyStarts')}</h2>
+      <p>{t(lang, 'emptyText')}</p>
+      <span className="development-note">{t(lang, 'inDevelopment')}</span>
     </div>
   )
 }
 
 export function Home({ data }: { data: PublicData }) {
-  const groups = groupCategories(data.categories)
+  const lang = useLang()
+  const groups = groupCategories(data.categories, lang)
   const texts = data.texts
   const recent = data.entries.slice(0, 6)
   return (
@@ -147,27 +215,27 @@ export function Home({ data }: { data: PublicData }) {
       <section className="wiki-hero">
         <div className="hero-wallpaper" />
         <div className="hero-copy">
-          <span className="eyebrow">{texts.heroEyebrow || 'A ENCICLOPÉDIA OFICIAL'}</span>
+          <span className="eyebrow">{texts.heroEyebrow || t(lang, 'heroEyebrow')}</span>
           <h1>{texts.heroTitle || 'Adventure of Liberty Wiki.'}</h1>
-          <p>{texts.heroSubtitle || data.settings?.site_description || 'O arquivo vivo do mundo, dos itens e das histórias de Adventure of Liberty.'}</p>
+          <p>{texts.heroSubtitle || t(lang, 'heroSubtitle')}</p>
           <div className="hero-actions">
-            <Link to="/encyclopedia" className="gold-button">{texts.heroButton1 || 'Explorar enciclopédia'}</Link>
-            <Link to="/new-releases" className="light-button">{texts.heroButton2 || 'Ver novidades'} <span>→</span></Link>
+            <Link to="/encyclopedia" className="gold-button">{texts.heroButton1 || t(lang, 'exploreEncyclopedia')}</Link>
+            <Link to="/new-releases" className="light-button">{texts.heroButton2 || t(lang, 'seeNews')} <span>→</span></Link>
           </div>
         </div>
         <img className="hero-logo" src="https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp" alt="Adventure of Liberty" />
       </section>
       <section className="home-content">
         <div className="section-heading">
-          <div><span className="eyebrow">A estrutura do universo</span><h2>Enciclopédia</h2></div>
-          <span className="muted-label">{data.categories.length} seções · {data.entries.length} artigos</span>
+          <div><span className="eyebrow">{t(lang, 'universeStructure')}</span><h2>{t(lang, 'encyclopedia')}</h2></div>
+          <span className="muted-label">{data.categories.length} {t(lang, 'sections')} · {data.entries.length} {t(lang, 'articles')}</span>
         </div>
         <div className="group-grid">
           {groups.map((group, index) => (
             <Link to={`/encyclopedia#${group.slug}`} className="group-card" key={group.slug}>
               <span className="group-number">0{index + 1}</span>
               <h3>{group.title}</h3>
-              <p>{group.categories.length} categorias prontas para receber conteúdo.</p>
+              <p>{group.categories.length} {t(lang, 'categoriesReady')}</p>
               <span className="group-arrow">↗</span>
             </Link>
           ))}
@@ -175,7 +243,7 @@ export function Home({ data }: { data: PublicData }) {
         {recent.length > 0 && (
           <>
             <div className="section-heading home-recent-heading">
-              <div><span className="eyebrow">Atualizado recentemente</span><h2>Últimos registros</h2></div>
+              <div><span className="eyebrow">{t(lang, 'recentlyUpdated')}</span><h2>{t(lang, 'latestRecords')}</h2></div>
             </div>
             <div className="entry-card-grid">
               {recent.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}
@@ -184,15 +252,15 @@ export function Home({ data }: { data: PublicData }) {
         )}
         <div className="home-columns">
           <div>
-            <span className="eyebrow">Novidades</span>
-            <h2>{texts.homeNewsTitle || 'O próximo capítulo começa aqui.'}</h2>
-            <p>{texts.homeNewsText || 'Quando a equipe publicar atualizações, elas aparecerão nesta área. A base já está pronta para abrigar lançamentos e notas do mundo.'}</p>
-            <Link to="/new-releases" className="text-link">Ver novidades <span>→</span></Link>
+            <span className="eyebrow">{t(lang, 'news')}</span>
+            <h2>{texts.homeNewsTitle || t(lang, 'nextChapter')}</h2>
+            <p>{texts.homeNewsText || t(lang, 'newsText')}</p>
+            <Link to="/new-releases" className="text-link">{t(lang, 'seeNews')} <span>→</span></Link>
           </div>
           <div className="blueprint-card">
-            <span>ARQUIVO AOL</span>
-            <strong>MUNDO<br /><em>EM CONSTRUÇÃO</em></strong>
-            <small>{data.categories.length} seções · {data.entries.length} artigos</small>
+            <span>{t(lang, 'archive')}</span>
+            <strong>{t(lang, 'worldBuilding')}</strong>
+            <small>{data.categories.length} {t(lang, 'sections')} · {data.entries.length} {t(lang, 'articles')}</small>
           </div>
         </div>
       </section>
@@ -202,14 +270,15 @@ export function Home({ data }: { data: PublicData }) {
 
 const GROUP_BANNERS = ['/assets/aol-encyclopedia-world.jpg', '/assets/aol-encyclopedia-items.jpg', '/assets/aol-encyclopedia-info.jpg']
 export function Encyclopedia({ data }: { data: PublicData }) {
-  const groups = groupCategories(data.categories)
+  const lang = useLang()
+  const groups = groupCategories(data.categories, lang)
   const countFor = (slug: string) => data.entries.filter((e) => e.category_slug === slug).length
   return (
     <div className="page-content">
       <div className="page-intro">
-        <span className="eyebrow">ÍNDICE DE REFERÊNCIA</span>
-        <h1>Enciclopédia</h1>
-        <p>Explore a estrutura de referência do universo AOL. Todas as seções podem ser preenchidas pelo painel administrativo.</p>
+        <span className="eyebrow">{t(lang, 'referenceIndex')}</span>
+        <h1>{t(lang, 'encyclopedia')}</h1>
+        <p>{t(lang, 'encyclopediaIntro')}</p>
       </div>
       <div className="encyclopedia-groups">
         {groups.map((group, index) => (
@@ -220,7 +289,7 @@ export function Encyclopedia({ data }: { data: PublicData }) {
             <div className="category-grid">
               {group.categories.map((category) => (
                 <Link className="category-link" key={category.slug} to={categoryPath(category)}>
-                  <span>{categoryTitle(category)}{countFor(category.slug) > 0 && <small className="category-count">{countFor(category.slug)}</small>}</span><b>→</b>
+                  <span>{categoryTitle(category, lang)}{countFor(category.slug) > 0 && <small className="category-count">{countFor(category.slug)}</small>}</span><b>→</b>
                 </Link>
               ))}
             </div>
@@ -231,21 +300,24 @@ export function Encyclopedia({ data }: { data: PublicData }) {
   )
 }
 
-export function EntryCard({ entry }: { entry: WikiEntry }) {
+export function EntryCard({ entry: sourceEntry }: { entry: WikiEntry }) {
+  const lang = useLang()
+  const { entry } = useTranslatedEntry(sourceEntry, lang)
   const cover = entryCover(entry)
   return (
     <Link className="entry-card" to={`/entry/${entry.slug}`}>
       {cover ? <img src={cover} alt="" loading="lazy" /> : <span className="entry-card-placeholder">✦</span>}
       <span className="entry-card-body">
-        <small>{typeLabel(inferType(entry))}{entry.metadata?.level ? ` · Nv. ${entry.metadata.level}` : ''}</small>
+        <small>{typeLabel(inferType(entry), lang)}{entry.metadata?.level ? ` · ${t(lang, 'levelShort')} ${entry.metadata.level}` : ''}</small>
         <strong>{entry.title}</strong>
-        <span>{entry.summary || 'Sem resumo.'}</span>
+        <span>{entry.summary || t(lang, 'noSummary')}</span>
       </span>
     </Link>
   )
 }
 
 export function CategoryPage({ data }: { data: PublicData }) {
+  const lang = useLang()
   const { slug = '' } = useParams()
   const category = getCategory(data.categories, slug)
   const [query, setQuery] = useState('')
@@ -260,40 +332,41 @@ export function CategoryPage({ data }: { data: PublicData }) {
   })
   return (
     <div className="page-content">
-      <div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>{groupLabel(category.group)}<span>/</span>{categoryTitle(category)}</div>
+      <div className="breadcrumb"><Link to="/encyclopedia">{t(lang, 'encyclopedia')}</Link><span>/</span>{groupLabel(category.group, lang)}<span>/</span>{categoryTitle(category, lang)}</div>
       <div className="page-intro compact">
-        <span className="eyebrow">{groupLabel(category.group)}</span>
-        <h1>{categoryTitle(category)}</h1>
-        <p>{category.description || `A seção de ${categoryTitle(category)} da AOL Wiki.`}</p>
+        <span className="eyebrow">{groupLabel(category.group, lang)}</span>
+        <h1>{categoryTitle(category, lang)}</h1>
+        <p>{category.description || `${t(lang, 'theSection')} ${categoryTitle(category, lang)} ${t(lang, 'sectionOf')}`}</p>
       </div>
       {all.length > 0 && (
         <div className="category-tools">
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`Buscar em ${categoryTitle(category)}...`} />
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`${t(lang, 'searchIn')} ${categoryTitle(category, lang)}...`} />
           {types.length > 1 && (
             <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
-              <option value="">Todos os tipos</option>
-              {types.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
+              <option value="">{t(lang, 'allTypes')}</option>
+              {types.map((tp) => <option key={tp} value={tp}>{typeLabel(tp, lang)}</option>)}
             </select>
           )}
-          <span className="muted-label">{filtered.length} de {all.length}</span>
+          <span className="muted-label">{filtered.length} {t(lang, 'of')} {all.length}</span>
         </div>
       )}
-      {data.loading ? <div className="empty-wiki"><p>Carregando registros desta seção…</p></div>
+      {data.loading ? <div className="empty-wiki"><p>{t(lang, 'loadingSection')}</p></div>
         : filtered.length ? <div className="entry-card-grid">{filtered.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}</div>
-        : all.length ? <div className="empty-wiki"><p>Nenhum registro encontrado com esse filtro.</p></div>
+        : all.length ? <div className="empty-wiki"><p>{t(lang, 'noneFound')}</p></div>
         : <EmptyState category={category} />}
     </div>
   )
 }
 
 export function Releases({ data }: { data: PublicData }) {
+  const lang = useLang()
   const releases = data.entries.filter((entry) => entry.category_slug === 'new-releases' || inferType(entry) === 'evento')
   return (
     <div className="page-content">
       <div className="page-intro">
-        <span className="eyebrow">ARQUIVO DE ATUALIZAÇÕES</span>
-        <h1>Novidades</h1>
-        <p>Atualizações e registros de Adventure of Liberty.</p>
+        <span className="eyebrow">{t(lang, 'updatesArchive')}</span>
+        <h1>{t(lang, 'news')}</h1>
+        <p>{t(lang, 'updatesIntro')}</p>
       </div>
       {releases.length ? <div className="entry-card-grid">{releases.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}</div> : <EmptyState />}
     </div>
@@ -301,18 +374,19 @@ export function Releases({ data }: { data: PublicData }) {
 }
 
 function QuestDetails({ quest, entries }: { quest: QuestData; entries?: WikiEntry[] }) {
+  const lang = useLang()
   const rewards: string[] = []
-  if (quest.rewardsGold) rewards.push(`${quest.rewardsGold} de ouro`)
+  if (quest.rewardsGold) rewards.push(`${quest.rewardsGold} ${t(lang, 'gold')}`)
   if (quest.rewardsXp) rewards.push(`${quest.rewardsXp} de XP`)
-  if (quest.rewardsReputation) rewards.push(`${quest.rewardsReputation} de reputação${quest.rewardsFaction ? ` (${quest.rewardsFaction})` : ''}`)
+  if (quest.rewardsReputation) rewards.push(`${quest.rewardsReputation} ${t(lang, 'reputation')}${quest.rewardsFaction ? ` (${quest.rewardsFaction})` : ''}`)
   return (
     <div className="quest-details">
-      {quest.requirements && <p><strong>Requisitos:</strong> {quest.requirements}</p>}
+      {quest.requirements && <p><strong>{t(lang, 'requirements')}</strong> {quest.requirements}</p>}
       {quest.description && <RichText text={quest.description} entries={entries} />}
-      {quest.howTo && <><h5>Como concluir</h5><RichText text={quest.howTo} entries={entries} /></>}
+      {quest.howTo && <><h5>{t(lang, 'howToComplete')}</h5><RichText text={quest.howTo} entries={entries} /></>}
       {!!quest.items?.length && (
         <>
-          <h5>Itens necessários</h5>
+          <h5>{t(lang, 'requiredItems')}</h5>
           <ul className="quest-items">
             {quest.items.map((item, i) => (
               <li key={i}><EntryRef name={item.name} slug={item.slug} />{item.quantity ? ` x${item.quantity}` : ''}{item.source ? <span className="muted-note"> — {item.source}</span> : null}</li>
@@ -322,7 +396,7 @@ function QuestDetails({ quest, entries }: { quest: QuestData; entries?: WikiEntr
       )}
       {(rewards.length > 0 || !!quest.rewardsItems?.length) && (
         <>
-          <h5>Recompensas</h5>
+          <h5>{t(lang, 'rewards')}</h5>
           <ul className="quest-items">
             {rewards.map((r) => <li key={r}>{r}</li>)}
             {quest.rewardsItems?.map((item, i) => <li key={i}><EntryRef name={item.name} slug={item.slug} />{item.quantity ? ` x${item.quantity}` : ''}</li>)}
@@ -330,7 +404,7 @@ function QuestDetails({ quest, entries }: { quest: QuestData; entries?: WikiEntr
         </>
       )}
       {quest.repeatable && <p className="muted-note">{quest.repeatable}</p>}
-      {quest.slug && <Link className="text-link" to={`/entry/${quest.slug}`}>Abrir página da quest <span>→</span></Link>}
+      {quest.slug && <Link className="text-link" to={`/entry/${quest.slug}`}>{t(lang, 'openQuest')} <span>→</span></Link>}
     </div>
   )
 }
@@ -339,7 +413,9 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="article-section"><h2>{title}</h2>{children}</section>
 }
 
-export function ArticleView({ entry, categories, allEntries, coreOptions }: { entry: WikiEntry; categories: WikiCategory[]; allEntries?: WikiEntry[]; coreOptions?: CoreOption[] }) {
+export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOptions }: { entry: WikiEntry; categories: WikiCategory[]; allEntries?: WikiEntry[]; coreOptions?: CoreOption[] }) {
+  const lang = useLang()
+  const { entry, translating } = useTranslatedEntry(sourceEntry, lang)
   const meta = entry.metadata ?? {}
   const type = inferType(entry)
   const category = getCategory(categories, entry.category_slug)
@@ -355,43 +431,43 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
 
   const infoRows: { label: string; value: ReactNode }[] = []
   const row = (label: string, value: ReactNode) => { if (value !== undefined && value !== null && value !== '') infoRows.push({ label, value }) }
-  row('Tipo', typeLabel(type))
-  row('Seção', <Link className="inline-entry-link" to={categoryPath(category)}>{categoryTitle(category)}</Link>)
-  if (meta.npcTitle) row('Título / Cargo', <LinkedText text={meta.npcTitle} entries={allEntries} />)
-  if (meta.faction) row('Facção', <CoreBadge name={meta.faction} kind="faction" coreOptions={coreOptions} />)
-  if (meta.location) row('Localização', meta.locationSlug ? <EntryRef name={meta.location} slug={meta.locationSlug} /> : <LinkedText text={meta.location} entries={allEntries} />)
-  if (meta.mapName) row('Mapa', <LinkedText text={meta.mapName} entries={allEntries} />)
-  row('Nível', meta.level)
-  row('Faixa de nível', meta.levelRange)
-  if (meta.difficulty) row('Dificuldade', <Stars value={meta.difficulty} />)
-  row('HP (vida)', meta.hp)
-  row('Ataque', meta.attack)
-  row('Defesa', meta.defense)
-  row('Dano', meta.damage)
-  if (meta.attributes) row('Atributos', <LinkedText text={meta.attributes} entries={allEntries} />)
+  row(t(lang, 'type'), typeLabel(type))
+  row(t(lang, 'section'), <Link className="inline-entry-link" to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)
+  if (meta.npcTitle) row(t(lang, 'titleRole'), <LinkedText text={meta.npcTitle} entries={allEntries} />)
+  if (meta.faction) row(t(lang, 'faction'), <CoreBadge name={meta.faction} kind="faction" coreOptions={coreOptions} />)
+  if (meta.location) row(t(lang, 'location'), meta.locationSlug ? <EntryRef name={meta.location} slug={meta.locationSlug} /> : <LinkedText text={meta.location} entries={allEntries} />)
+  if (meta.mapName) row(t(lang, 'map'), <LinkedText text={meta.mapName} entries={allEntries} />)
+  row(t(lang, 'level'), meta.level)
+  row(t(lang, 'levelRange'), meta.levelRange)
+  if (meta.difficulty) row(t(lang, 'difficulty'), <Stars value={meta.difficulty} />)
+  row(t(lang, 'hp'), meta.hp)
+  row(t(lang, 'attack'), meta.attack)
+  row(t(lang, 'defense'), meta.defense)
+  row(t(lang, 'damage'), meta.damage)
+  if (meta.attributes) row(t(lang, 'attributes'), <LinkedText text={meta.attributes} entries={allEntries} />)
   row('XP', meta.xp)
   row('Ouro', meta.gold)
-  if (meta.element) row('Elemento', <CoreBadge name={meta.element} kind="element" coreOptions={coreOptions} />)
-  if (meta.weaknesses) row('Fraquezas', <LinkedText text={meta.weaknesses} entries={allEntries} />)
-  if (meta.resistances) row('Resistências', <LinkedText text={meta.resistances} entries={allEntries} />)
+  if (meta.element) row(t(lang, 'element'), <CoreBadge name={meta.element} kind="element" coreOptions={coreOptions} />)
+  if (meta.weaknesses) row(t(lang, 'weaknesses'), <LinkedText text={meta.weaknesses} entries={allEntries} />)
+  if (meta.resistances) row(t(lang, 'resistances'), <LinkedText text={meta.resistances} entries={allEntries} />)
   row('Respawn', meta.respawn)
-  row('Nível necessário', meta.levelRequired)
-  if (meta.rarity) row('Raridade', <CoreBadge name={meta.rarity} kind="rarity" coreOptions={coreOptions} />)
-  row('Preço', meta.price)
-  row('Venda', meta.sellback)
-  if (meta.weapon) row('Arma', <LinkedText text={meta.weapon} entries={allEntries} />)
-  row('Dano da arma', meta.weaponDamage)
-  row('Modelo de atributos', meta.statModel)
-  row('Tipo de local', meta.locationType)
-  row('Acesso / comando', meta.accessCommand)
-  row('Dono / responsável', meta.owner)
-  row('Data do evento', meta.eventDate)
-  row('Gênero / versão', meta.gender)
+  row(t(lang, 'levelRequired'), meta.levelRequired)
+  if (meta.rarity) row(t(lang, 'rarity'), <CoreBadge name={meta.rarity} kind="rarity" coreOptions={coreOptions} />)
+  row(t(lang, 'price'), meta.price)
+  row(t(lang, 'sellback'), meta.sellback)
+  if (meta.weapon) row(t(lang, 'weapon'), <LinkedText text={meta.weapon} entries={allEntries} />)
+  row(t(lang, 'weaponDamage'), meta.weaponDamage)
+  row(t(lang, 'statModel'), meta.statModel)
+  row(t(lang, 'locationType'), meta.locationType)
+  row(t(lang, 'access'), meta.accessCommand)
+  row(t(lang, 'owner'), meta.owner)
+  row(t(lang, 'eventDate'), meta.eventDate)
+  row(t(lang, 'gender'), meta.gender)
   for (const field of meta.customFields ?? []) if (field.name && field.value) row(field.name, <LinkedText text={field.value} entries={allEntries} />)
 
   return (
     <article className="wiki-article">
-      <span className="eyebrow">{groupLabel(category.group)} · {typeLabel(type)}</span>
+      <span className="eyebrow">{groupLabel(category.group, lang)} · {typeLabel(type, lang)}{translating ? ' · …' : ''}</span>
       <h1>{entry.title}</h1>
       {meta.npcTitle && <p className="article-subtitle">{meta.npcTitle}</p>}
       {entry.summary && <p className="article-summary">{entry.summary}</p>}
@@ -399,7 +475,7 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
       <div className="article-main">
         {entry.content?.trim() ? (
           <details className="skill-item description-item" open>
-            <summary><b>+</b><span>Descrição</span></summary>
+            <summary><b>+</b><span>{t(lang, 'description')}</span></summary>
             <div className="skill-details article-content"><RichText text={entry.content} entries={allEntries} /></div>
           </details>
         ) : null}
@@ -412,12 +488,12 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
         )}
         {mainImage && (
           <details className="skill-item image-item">
-            <summary><b>+</b><span>Imagem — {entry.title}</span><small>clique para ver</small></summary>
+            <summary><b>+</b><span>{t(lang, 'image')} — {entry.title}</span><small>{t(lang, 'clickToSee')}</small></summary>
             <figure className="article-photo">
               <img src={mainImage} alt={variations[activeVariation]?.alt || entry.title} />
               {variations.length > 1 && (
                 <div className="variation-switcher">
-                  <small>VERSÃO</small>
+                  <small>{t(lang, 'version')}</small>
                   <div>
                     {variations.map((variation, i) => (
                       <button key={`${variation.label}-${i}`} type="button" className={i === activeVariation ? 'active' : ''} onClick={() => setActiveVariation(i)}>
@@ -435,7 +511,7 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
       <div className="article-sections">
 
           {!!meta.dialogue?.length && (
-            <Section title="Diálogo">
+            <Section title={t(lang, 'dialogue')}>
               {meta.dialogue.map((block, i) => (
                 <div className="dialogue-block" key={i}>
                   {block.condition && <small>{block.condition}</small>}
@@ -446,7 +522,7 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
           )}
 
           {!!meta.npcButtons?.length && (
-            <Section title="Opções">
+            <Section title={t(lang, 'options')}>
               <div className="npc-buttons">
                 {meta.npcButtons.map((button, i) => button.slug
                   ? <Link key={i} className="gold-button" to={`/entry/${button.slug}`}>{button.label}</Link>
@@ -456,7 +532,7 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
           )}
 
           {!!meta.quests?.length && (
-            <Section title="Quests">
+            <Section title={t(lang, 'quests')}>
               <div className="quest-accordion">
                 {meta.quests.map((quest, i) => (
                   <details key={i} className="quest-item">
@@ -473,31 +549,31 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
           )}
 
           {type === 'quest' && meta.quest && (
-            <Section title="Detalhes da quest">
+            <Section title={t(lang, 'questDetails')}>
               {(meta.questNpc || meta.quest.location) && (
                 <p>
-                  {meta.questNpc && <>Começa com: <EntryRef name={meta.questNpc} slug={meta.questNpcSlug} />. </>}
-                  {meta.quest.location && <>Local: {meta.quest.location}.</>}
+                  {meta.questNpc && <>{t(lang, 'startsWith')} <EntryRef name={meta.questNpc} slug={meta.questNpcSlug} />. </>}
+                  {meta.quest.location && <>{t(lang, 'location')}: {meta.quest.location}.</>}
                 </p>
               )}
               <QuestDetails quest={{ ...meta.quest, slug: undefined }} entries={allEntries} />
               {(meta.previousQuest || meta.nextQuest) && (
                 <p className="quest-chain">
-                  {meta.previousQuest && <>← Anterior: <EntryRef name={meta.previousQuest} slug={meta.previousQuestSlug} /> </>}
-                  {meta.nextQuest && <>Próxima: <EntryRef name={meta.nextQuest} slug={meta.nextQuestSlug} /> →</>}
+                  {meta.previousQuest && <>← {t(lang, 'previous')} <EntryRef name={meta.previousQuest} slug={meta.previousQuestSlug} /> </>}
+                  {meta.nextQuest && <>{t(lang, 'next')} <EntryRef name={meta.nextQuest} slug={meta.nextQuestSlug} /> →</>}
                 </p>
               )}
             </Section>
           )}
 
           {!!meta.attacks?.length && (
-            <Section title="Ataques">
+            <Section title={t(lang, 'attacks')}>
               <div className="skill-accordion">
                 {meta.attacks.map((attack, i) => (
                   <details key={i} className="skill-item">
-                    <summary><b>+</b><span>{attack.name}</span>{(attack.damageMin || attack.damageMax) && <small>Dano {attack.damageMin || '?'} – {attack.damageMax || '?'}</small>}</summary>
+                    <summary><b>+</b><span>{attack.name}</span>{(attack.damageMin || attack.damageMax) && <small>{t(lang, 'damage')} {attack.damageMin || '?'} – {attack.damageMax || '?'}</small>}</summary>
                     <div className="skill-details">
-                      {(attack.damageMin || attack.damageMax) && <p><strong>Dano:</strong> {attack.damageMin || '?'} – {attack.damageMax || '?'}</p>}
+                      {(attack.damageMin || attack.damageMax) && <p><strong>{t(lang, 'damage')}:</strong> {attack.damageMin || '?'} – {attack.damageMax || '?'}</p>}
                       {attack.description && <RichText text={attack.description} entries={allEntries} />}
                     </div>
                   </details>
@@ -507,13 +583,13 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
           )}
 
           {!!meta.skills?.length && (
-            <Section title="Habilidades">
+            <Section title={t(lang, 'skills')}>
               <div className="skill-accordion">
                 {meta.skills.map((skill, i) => (
                   <details key={i} className="skill-item">
                     <summary><b>+</b><span>{skill.name}</span>{skill.cost && <small>{skill.cost}</small>}</summary>
                     <div className="skill-details">
-                      {skill.cost && <p><strong>Custo:</strong> {skill.cost}</p>}
+                      {skill.cost && <p><strong>{t(lang, 'cost')}:</strong> {skill.cost}</p>}
                       {skill.description && <RichText text={skill.description} entries={allEntries} />}
                     </div>
                   </details>
@@ -522,26 +598,26 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
             </Section>
           )}
 
-          {meta.behavior && <Section title="Comportamento"><RichText text={meta.behavior} entries={allEntries} /></Section>}
-          {meta.howToObtain && <Section title="Como obter"><RichText text={meta.howToObtain} entries={allEntries} /></Section>}
-          {meta.howToReach && <Section title="Como chegar"><RichText text={meta.howToReach} entries={allEntries} /></Section>}
+          {meta.behavior && <Section title={t(lang, 'behavior')}><RichText text={meta.behavior} entries={allEntries} /></Section>}
+          {meta.howToObtain && <Section title={t(lang, 'howToObtain')}><RichText text={meta.howToObtain} entries={allEntries} /></Section>}
+          {meta.howToReach && <Section title={t(lang, 'howToReach')}><RichText text={meta.howToReach} entries={allEntries} /></Section>}
 
           {normalDrops.length > 0 && (
-            <Section title="Drops">
+            <Section title={t(lang, 'drops')}>
               <table className="wiki-table">
-                <thead><tr><th>Item</th><th>Qtd.</th><th>Chance</th></tr></thead>
+                <thead><tr><th>{t(lang, 'item')}</th><th>{t(lang, 'quantity')}</th><th>{t(lang, 'chance')}</th></tr></thead>
                 <tbody>
                   {normalDrops.map((drop, i) => (
-                    <tr key={i}><td><EntryRef name={drop.name} slug={drop.slug} />{drop.rare ? <span className="rare-badge">RARO</span> : null}</td><td>{drop.quantity || '1'}</td><td>{drop.chance || '—'}</td></tr>
+                    <tr key={i}><td><EntryRef name={drop.name} slug={drop.slug} />{drop.rare ? <span className="rare-badge">{t(lang, 'rare')}</span> : null}</td><td>{drop.quantity || '1'}</td><td>{drop.chance || '—'}</td></tr>
                   ))}
                 </tbody>
               </table>
             </Section>
           )}
           {tempDrops.length > 0 && (
-            <Section title="Drops temporários">
+            <Section title={t(lang, 'tempDrops')}>
               <table className="wiki-table">
-                <thead><tr><th>Item</th><th>Qtd.</th><th>Durante a quest</th></tr></thead>
+                <thead><tr><th>{t(lang, 'item')}</th><th>{t(lang, 'quantity')}</th><th>{t(lang, 'duringQuest')}</th></tr></thead>
                 <tbody>
                   {tempDrops.map((drop, i) => (
                     <tr key={i}><td><EntryRef name={drop.name} slug={drop.slug} /></td><td>{drop.quantity || '1'}</td><td>{drop.temporaryQuest}</td></tr>
@@ -556,15 +632,15 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
               <ul className="linked-list">
                 {meta.shopItems.map((item, i) => <li key={i}><EntryRef name={item.name} slug={item.slug} />{item.quantity ? ` — ${item.quantity}` : ''}{item.note ? <span className="muted-note"> · {item.note}</span> : null}</li>)}
               </ul>
-              {meta.shopSlug && <Link className="text-link" to={`/entry/${meta.shopSlug}`}>Abrir página da loja <span>→</span></Link>}
+              {meta.shopSlug && <Link className="text-link" to={`/entry/${meta.shopSlug}`}>{t(lang, 'openShop')} <span>→</span></Link>}
             </Section>
           )}
 
           {([
-            ['Monstros neste local', meta.linkedMonsters],
-            ['NPCs neste local', meta.linkedNpcs],
-            ['Quests neste local', meta.linkedQuests],
-            ['Lojas neste local', meta.linkedShops],
+            [t(lang, 'monstersHere'), meta.linkedMonsters],
+            [t(lang, 'npcsHere'), meta.linkedNpcs],
+            [t(lang, 'questsHere'), meta.linkedQuests],
+            [t(lang, 'shopsHere'), meta.linkedShops],
           ] as const).map(([title, list]) => list?.length ? (
             <Section key={title} title={title}>
               <ul className="linked-list">
@@ -574,9 +650,9 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
           ) : null)}
 
           {!!meta.locations?.length && (
-            <Section title="Localizações">
+            <Section title={t(lang, 'locations')}>
               <table className="wiki-table">
-                <thead><tr><th>Local</th><th>Tela / área</th><th>Qtd.</th><th>Observação</th></tr></thead>
+                <thead><tr><th>{t(lang, 'place')}</th><th>{t(lang, 'screen')}</th><th>{t(lang, 'quantity')}</th><th>{t(lang, 'observation')}</th></tr></thead>
                 <tbody>
                   {meta.locations.map((loc, i) => (
                     <tr key={i}><td><EntryRef name={loc.name} slug={loc.slug} /></td><td>{loc.screen || '—'}</td><td>{loc.quantity || '—'}</td><td>{loc.note || ''}</td></tr>
@@ -587,11 +663,11 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
           )}
 
           {gallery.length > 0 && (
-            <Section title="Galeria">
+            <Section title={t(lang, 'gallery')}>
               <div className="skill-accordion">
                 {gallery.map((image, i) => (
                   <details key={`${image}-${i}`} className="skill-item image-item">
-                    <summary><b>+</b><span>{meta.imageAlts?.[i] || `Imagem ${i + 1} — ${entry.title}`}</span><small>clique para ver</small></summary>
+                    <summary><b>+</b><span>{meta.imageAlts?.[i] || `${t(lang, 'image')} ${i + 1} — ${entry.title}`}</span><small>{t(lang, 'clickToSee')}</small></summary>
                     <figure className="article-photo">
                       <img src={image} alt={meta.imageAlts?.[i] || `${entry.title} ${i + 1}`} loading="lazy" />
                     </figure>
@@ -601,9 +677,9 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
             </Section>
           )}
 
-          {meta.specialEffects && <Section title="Efeitos especiais"><RichText text={meta.specialEffects} entries={allEntries} /></Section>}
+          {meta.specialEffects && <Section title={t(lang, 'specialEffects')}><RichText text={meta.specialEffects} entries={allEntries} /></Section>}
           {(meta.notes || !!meta.notesList?.length) && (
-            <Section title="Notas">
+            <Section title={t(lang, 'notes')}>
               {meta.notes && <RichText text={meta.notes} entries={allEntries} />}
               {!!meta.notesList?.length && (
                 <ul className="linked-list">
@@ -612,10 +688,10 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
               )}
             </Section>
           )}
-          {meta.curiosities && <Section title="Curiosidades"><RichText text={meta.curiosities} entries={allEntries} /></Section>}
+          {meta.curiosities && <Section title={t(lang, 'curiosities')}><RichText text={meta.curiosities} entries={allEntries} /></Section>}
 
           {!!meta.seeAlso?.length && (
-            <Section title="Veja também">
+            <Section title={t(lang, 'seeAlso')}>
               <ul className="linked-list">
                 {meta.seeAlso.map((item, i) => <li key={i}><EntryRef name={item.name} slug={item.slug} />{item.note ? <span className="muted-note"> · {item.note}</span> : null}</li>)}
               </ul>
@@ -623,20 +699,21 @@ export function ArticleView({ entry, categories, allEntries, coreOptions }: { en
           )}
 
           {tags.length > 0 && <p className="article-tags">{tags.map((tag) => <span key={tag}><CoreBadge name={tag} kind="tag" coreOptions={coreOptions} /></span>)}</p>}
-          {entry.updated_at && <p className="article-updated">Última atualização: {formatDate(entry.updated_at)}</p>}
+          {entry.updated_at && <p className="article-updated">{t(lang, 'lastUpdate')} {formatDate(entry.updated_at)}</p>}
       </div>
     </article>
   )
 }
 
 export function EntryPage({ data }: { data: PublicData }) {
+  const lang = useLang()
   const { slug = '' } = useParams()
   const entry = data.entries.find((item) => item.slug === slug)
-  if (data.loading) return <div className="page-content"><div className="empty-wiki"><p>Carregando conteúdo…</p></div></div>
+  if (data.loading) return <div className="page-content"><div className="empty-wiki"><p>{t(lang, 'loading')}</p></div></div>
   if (!entry) {
     return (
       <div className="page-content">
-        <div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>Registro</div>
+        <div className="breadcrumb"><Link to="/encyclopedia">{t(lang, 'encyclopedia')}</Link><span>/</span>{t(lang, 'record')}</div>
         <EmptyState />
       </div>
     )
@@ -646,8 +723,8 @@ export function EntryPage({ data }: { data: PublicData }) {
     <div className="page-content article-page">
       <div className="breadcrumb">
         <Link to="/">AOL Wiki</Link><span>»</span>
-        <Link to="/encyclopedia">{groupLabel(category.group)}</Link><span>»</span>
-        <Link to={categoryPath(category)}>{categoryTitle(category)}</Link><span>»</span>{entry.title}
+        <Link to="/encyclopedia">{groupLabel(category.group, lang)}</Link><span>»</span>
+        <Link to={categoryPath(category)}>{categoryTitle(category, lang)}</Link><span>»</span>{entry.title}
       </div>
       <ArticleView entry={entry} categories={data.categories} allEntries={data.entries} coreOptions={data.coreOptions} />
     </div>

@@ -773,7 +773,7 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
     } catch (err) { fail(err) } finally { setBusy(false) }
   }
 
-  const textField = (label: string, key: keyof SiteTexts, placeholder?: string) => (
+  const textField = (label: string, key: 'heroEyebrow' | 'heroTitle' | 'heroSubtitle' | 'heroButton1' | 'heroButton2' | 'sidebarNoteTitle' | 'sidebarNote' | 'homeNewsTitle' | 'homeNewsText' | 'footerLeft' | 'footerRight' | 'mainSiteLabel' | 'mainSiteUrl' | 'discordLabel' | 'discordUrl', placeholder?: string) => (
     <label>{label}<input value={texts[key] ?? ''} onChange={(e) => setTexts({ ...texts, [key]: e.target.value })} placeholder={placeholder} /></label>
   )
 
@@ -815,7 +815,75 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
           {textField('Link do site oficial: rótulo', 'mainSiteLabel', 'Site Oficial')}
           {textField('Link do site oficial: URL', 'mainSiteUrl', 'https://adventureofliberty.com/')}
         </div>
-        <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar textos'}</button>
+
+        <fieldset className="list-editor">
+          <legend>Menu principal (edição total)</legend>
+          <p className="form-help">Itens do menu do topo e do hambúrguer no celular. Deixe a lista vazia para usar o padrão traduzido (Início, Enciclopédia, Novidades, Site Oficial). URL começando com / é página da Wiki; https:// abre fora.</p>
+          {(texts.menuItems ?? []).map((item, index) => (
+            <div className="list-editor-row" key={index}>
+              <div className="list-editor-fields">
+                <div className="field-grid">
+                  <label>Texto do item<input value={item.label} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, label: e.target.value } : it) })} placeholder="Ex.: Início" /></label>
+                  <label>Link (URL)<input value={item.url} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, url: e.target.value } : it) })} placeholder="/encyclopedia ou https://..." /></label>
+                </div>
+                <label className="checkbox-field"><input type="checkbox" checked={item.visible !== false} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, visible: e.target.checked } : it) })} /> Visível no menu</label>
+              </div>
+              <div className="list-editor-actions">
+                <button type="button" title="Mover para cima" onClick={() => { const items = [...(texts.menuItems ?? [])]; if (index > 0) { [items[index - 1], items[index]] = [items[index], items[index - 1]]; setTexts({ ...texts, menuItems: items }) } }}>↑</button>
+                <button type="button" title="Mover para baixo" onClick={() => { const items = [...(texts.menuItems ?? [])]; if (index < items.length - 1) { [items[index + 1], items[index]] = [items[index], items[index + 1]]; setTexts({ ...texts, menuItems: items }) } }}>↓</button>
+                <button type="button" className="danger" title="Remover item" onClick={() => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).filter((_, i) => i !== index) })}>✕</button>
+              </div>
+            </div>
+          ))}
+          <div className="form-actions">
+            <button type="button" className="mini-button" onClick={() => setTexts({ ...texts, menuItems: [...(texts.menuItems ?? []), { label: '', url: '/', visible: true }] })}>+ Adicionar item ao menu</button>
+            {!(texts.menuItems?.length) && (
+              <button type="button" className="mini-button" onClick={() => setTexts({ ...texts, menuItems: [
+                { label: 'Início', url: '/', visible: true },
+                { label: 'Enciclopédia', url: '/encyclopedia', visible: true },
+                { label: 'Novidades', url: '/new-releases', visible: true },
+                { label: 'Site Oficial', url: 'https://adventureofliberty.com/', visible: true },
+              ] })}>Começar do padrão</button>
+            )}
+          </div>
+          <div className="field-grid">
+            <label>Fonte do menu
+              <select value={texts.menuFont ?? ''} onChange={(e) => setTexts({ ...texts, menuFont: e.target.value })}>
+                <option value="">Padrão (Manrope)</option>
+                <option value="Cinzel, serif">Cinzel (títulos do site oficial)</option>
+                <option value="Manrope, sans-serif">Manrope</option>
+                <option value="Georgia, serif">Georgia</option>
+                <option value="'Times New Roman', serif">Times New Roman</option>
+                <option value="Verdana, sans-serif">Verdana</option>
+              </select>
+            </label>
+            <label>Cor do texto do menu
+              <span className="color-row">
+                <input type="color" value={texts.menuColor || '#6d675c'} onChange={(e) => setTexts({ ...texts, menuColor: e.target.value })} />
+                <input value={texts.menuColor ?? ''} onChange={(e) => setTexts({ ...texts, menuColor: e.target.value })} placeholder="padrão" />
+              </span>
+            </label>
+            <label>Cor ao passar o mouse
+              <span className="color-row">
+                <input type="color" value={texts.menuHoverColor || '#9a6a24'} onChange={(e) => setTexts({ ...texts, menuHoverColor: e.target.value })} />
+                <input value={texts.menuHoverColor ?? ''} onChange={(e) => setTexts({ ...texts, menuHoverColor: e.target.value })} placeholder="padrão" />
+              </span>
+            </label>
+            <label>Cor de fundo do menu
+              <span className="color-row">
+                <input type="color" value={texts.menuBg || '#fbfaf7'} onChange={(e) => setTexts({ ...texts, menuBg: e.target.value })} />
+                <input value={texts.menuBg ?? ''} onChange={(e) => setTexts({ ...texts, menuBg: e.target.value })} placeholder="padrão" />
+              </span>
+            </label>
+          </div>
+          <div className="field-grid">
+            {textField('Botão Discord: texto', 'discordLabel', 'AOL Oficial')}
+            {textField('Botão Discord: link', 'discordUrl', 'https://discord.gg/CAfmBDkgA')}
+          </div>
+          <label className="checkbox-field"><input type="checkbox" checked={texts.discordVisible !== false} onChange={(e) => setTexts({ ...texts, discordVisible: e.target.checked })} /> Mostrar botão do Discord no menu</label>
+          <label className="checkbox-field"><input type="checkbox" checked={texts.langVisible !== false} onChange={(e) => setTexts({ ...texts, langVisible: e.target.checked })} /> Mostrar seletor de idioma (PT-BR, EN-US, ES, PH)</label>
+        </fieldset>
+                <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar textos'}</button>
       </form>
     </div>
   )
