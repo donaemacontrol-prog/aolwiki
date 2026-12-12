@@ -804,28 +804,6 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
       </form>
       <form className="admin-form" onSubmit={saveTexts}>
         <h2>Textos da home, menu e rodapé</h2>
-        {textField('Home: texto pequeno acima do título', 'heroEyebrow', 'A ENCICLOPÉDIA OFICIAL')}
-        {textField('Home: título principal', 'heroTitle', 'Adventure of Liberty Wiki.')}
-        {textField('Home: subtítulo', 'heroSubtitle', 'O arquivo vivo do mundo...')}
-        <div className="field-grid">
-          {textField('Botão 1', 'heroButton1', 'Explorar enciclopédia')}
-          {textField('Botão 2', 'heroButton2', 'Ver novidades')}
-        </div>
-        <div className="field-grid">
-          {textField('Menu lateral: título da nota', 'sidebarNoteTitle', 'A AOL WIKI')}
-          {textField('Menu lateral: nota', 'sidebarNote', 'O arquivo vivo...')}
-        </div>
-        {textField('Home: título do bloco Novidades', 'homeNewsTitle')}
-        {textField('Home: texto do bloco Novidades', 'homeNewsText')}
-        <div className="field-grid">
-          {textField('Rodapé: esquerda', 'footerLeft')}
-          {textField('Rodapé: direita', 'footerRight')}
-        </div>
-        <div className="field-grid">
-          {textField('Link do site oficial: rótulo', 'mainSiteLabel', 'Site Oficial')}
-          {textField('Link do site oficial: URL', 'mainSiteUrl', 'https://adventureofliberty.com/')}
-        </div>
-
         <fieldset className="list-editor">
           <legend>Menu principal (edição total)</legend>
           <p className="form-help">Itens do menu do topo e do hambúrguer no celular. Clique em Editar para mexer em um item por vez. URL começando com / é página da Wiki; https:// abre fora.</p>
@@ -906,6 +884,28 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
           <label className="checkbox-field"><input type="checkbox" checked={texts.discordVisible !== false} onChange={(e) => setTexts({ ...texts, discordVisible: e.target.checked })} /> Mostrar botão do Discord no menu</label>
           <label className="checkbox-field"><input type="checkbox" checked={texts.langVisible !== false} onChange={(e) => setTexts({ ...texts, langVisible: e.target.checked })} /> Mostrar seletor de idioma (PT-BR, EN-US, ES, PH)</label>
         </fieldset>
+        {textField('Home: texto pequeno acima do título', 'heroEyebrow', 'A ENCICLOPÉDIA OFICIAL')}
+        {textField('Home: título principal', 'heroTitle', 'Adventure of Liberty Wiki.')}
+        {textField('Home: subtítulo', 'heroSubtitle', 'O arquivo vivo do mundo...')}
+        <div className="field-grid">
+          {textField('Botão 1', 'heroButton1', 'Explorar enciclopédia')}
+          {textField('Botão 2', 'heroButton2', 'Ver novidades')}
+        </div>
+        <div className="field-grid">
+          {textField('Menu lateral: título da nota', 'sidebarNoteTitle', 'A AOL WIKI')}
+          {textField('Menu lateral: nota', 'sidebarNote', 'O arquivo vivo...')}
+        </div>
+        {textField('Home: título do bloco Novidades', 'homeNewsTitle')}
+        {textField('Home: texto do bloco Novidades', 'homeNewsText')}
+        <div className="field-grid">
+          {textField('Rodapé: esquerda', 'footerLeft')}
+          {textField('Rodapé: direita', 'footerRight')}
+        </div>
+        <div className="field-grid">
+          {textField('Link do site oficial: rótulo', 'mainSiteLabel', 'Site Oficial')}
+          {textField('Link do site oficial: URL', 'mainSiteUrl', 'https://adventureofliberty.com/')}
+        </div>
+
                 <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar textos'}</button>
       </form>
     </div>
