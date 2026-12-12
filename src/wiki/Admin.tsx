@@ -9,7 +9,6 @@ import {
 } from './types'
 import { categoryTitle, entryCover, formatDate, groupCategories, groupLabel, inferType, slugify, typeLabel } from './utils'
 
-const USERNAME_EMAIL = 'cristianofarias@gmail.com'
 export const SITE_TEXTS_SLUG = '__site-texts'
 
 export function WikiLogin() {
@@ -23,7 +22,7 @@ export function WikiLogin() {
     try {
       const client = requireSupabase()
       const normalized = username.trim().toLowerCase()
-      const login = normalized === 'cristianofarias' ? USERNAME_EMAIL : normalized.includes('@') ? normalized : `${normalized}@aolwiki.local`
+      const login = normalized.includes('@') ? normalized : `${normalized}@aolwiki.local`
       const { error: authError } = await client.auth.signInWithPassword({ email: login, password })
       if (authError) setError('Usuário ou senha inválidos, ou conta ainda não autorizada na AOL Wiki.')
     } catch (err) {
