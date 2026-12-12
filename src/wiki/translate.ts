@@ -32,9 +32,21 @@ async function translateText(text: string, lang: Lang, cache: Record<string, str
   if (rest) chunks.push(rest)
   const parts: string[] = []
   for (const chunk of chunks) {
-    const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=pt|${target}`)
-    const data = await res.json() as { responseData?: { translatedText?: string } }
-    parts.push(data.responseData?.translatedText || chunk)
+    let translated = ''
+    try {
+      const res = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=pt&tl=${target}&dt=t&q=${encodeURIComponent(chunk)}`)
+      const data = await res.json() as [ [string][] ]
+      translated = (data[0] ?? []).map((part) => part[0]).join('')
+    } catch { /* tenta a reserva */ }
+    if (!translated) {
+      try {
+        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(chunk)}&langpair=pt|${target}`)
+        const data = await res.json() as { responseData?: { translatedText?: string } }
+        const candidate = data.responseData?.translatedText || ''
+        if (candidate && !candidate.includes('MYMEMORY WARNING')) translated = candidate
+      } catch { /* mantem original */ }
+    }
+    parts.push(translated || chunk)
   }
   const translated = parts.join(' ')
   cache[key] = translated
