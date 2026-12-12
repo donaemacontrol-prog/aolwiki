@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ENTRY_TYPES, type EntryMetadata, type EntryType, type WikiCategory, type WikiEntry } from './types'
+import { ENTRY_TYPES, type CoreOption, type EntryMetadata, type EntryType, type WikiCategory, type WikiEntry } from './types'
 
 export function slugify(value: string) {
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '')
@@ -180,4 +180,17 @@ export function RichText({ text, entries }: { text?: string; entries?: WikiEntry
   }
   flushList(); flushParagraph()
   return <div className="rich-text">{blocks}</div>
+}
+
+// Nome de dado Core (raridade, elemento, faccao, tag, localizacao) exibido
+// na fonte Cinzel dos titulos, com a cor editada no painel.
+export function CoreBadge({ name, kind, coreOptions }: { name?: string; kind: string; coreOptions?: CoreOption[] }) {
+  if (!name) return null
+  const option = coreOptions?.find((o) =>
+    (o.kind === kind || o.slug.startsWith(`${kind}-`)) && slugify(o.name) === slugify(name))
+  return (
+    <span className="core-badge" style={option?.color ? { color: option.color } : undefined} title={option?.description || undefined}>
+      {name}
+    </span>
+  )
 }

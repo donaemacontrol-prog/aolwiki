@@ -154,7 +154,7 @@ export type WikiEntry = {
 }
 
 export type WikiCategory = { id?: string; title: string; slug: string; group: string; description: string; sort_order: number }
-export type CoreOption = { id?: string; kind: 'location' | 'rarity' | 'tag' | 'custom'; name: string; slug: string; active: boolean; sort_order: number }
+export type CoreOption = { id?: string; kind: 'location' | 'rarity' | 'tag' | 'custom'; name: string; slug: string; active: boolean; sort_order: number; color?: string | null; description?: string | null }
 export type WikiMedia = { id?: string; name: string; url: string; alt_text: string; folder: string; created_at?: string }
 export type WikiSettings = { id: string; site_title: string; site_description: string; logo_url: string | null; accent_color: string }
 

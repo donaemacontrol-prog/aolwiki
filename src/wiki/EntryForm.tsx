@@ -420,9 +420,12 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               <datalist id="location-names">{locationEntries.map((e) => <option key={e.slug} value={e.title} />)}{coreNames('location').map((name) => <option key={name} value={name} />)}</datalist>
             </Field>
             <Field label="Mapa onde fica"><input value={meta.mapName ?? ''} onChange={(e) => updateMeta({ mapName: e.target.value })} placeholder="Nome do mapa / comando" /></Field>
-            <Field label="Raridade">
-              <input value={meta.rarity ?? ''} onChange={(e) => updateMeta({ rarity: e.target.value })} list="rarity-names" placeholder="Comum, Raro, Épico..." />
-              <datalist id="rarity-names">{rarities.map((name) => <option key={name} value={name} />)}</datalist>
+            <Field label="Raridade" hint="As cores e nomes são editados em Dados Core.">
+              <select value={meta.rarity ?? ''} onChange={(e) => updateMeta({ rarity: e.target.value })}>
+                <option value="">— selecionar raridade —</option>
+                {coreOptions.filter((o) => o.kind === 'rarity' && o.active).map((o) => <option key={o.slug} value={o.name}>{o.name}</option>)}
+                {meta.rarity && !rarities.includes(meta.rarity) && <option value={meta.rarity}>{meta.rarity}</option>}
+              </select>
             </Field>
           </div>
           <ListEditor
@@ -714,7 +717,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
         <div className="live-preview">
           <div className="preview-label"><span>PRÉ-VISUALIZAÇÃO AO VIVO</span><i>Infobox, quests e versões como no site</i></div>
           <div className="preview-article">
-            <ArticleView entry={{ ...entry, title: entry.title || 'Título do artigo', metadata: { ...meta, type } }} categories={categories} allEntries={allEntries} />
+            <ArticleView entry={{ ...entry, title: entry.title || 'Título do artigo', metadata: { ...meta, type } }} categories={categories} allEntries={allEntries} coreOptions={coreOptions} />
           </div>
         </div>
       )}

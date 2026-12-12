@@ -1,8 +1,8 @@
 import { FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
-import type { QuestData, SiteTexts, WikiCategory, WikiEntry, WikiSettings } from './types'
+import type { CoreOption, QuestData, SiteTexts, WikiCategory, WikiEntry, WikiSettings } from './types'
 import {
-  EntryRef, LinkedText, RichText, Stars, categoryPath, categoryTitle, entryCover, formatDate, getCategory,
+  CoreBadge, EntryRef, LinkedText, RichText, Stars, categoryPath, categoryTitle, entryCover, formatDate, getCategory,
   groupCategories, groupLabel, inferType, parseImages, tagList, typeLabel,
 } from './utils'
 
@@ -11,6 +11,7 @@ export type PublicData = {
   entries: WikiEntry[]
   settings: WikiSettings | null
   texts: SiteTexts
+  coreOptions?: CoreOption[]
   loading: boolean
   error: string
 }
@@ -338,7 +339,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="article-section"><h2>{title}</h2>{children}</section>
 }
 
-export function ArticleView({ entry, categories, allEntries }: { entry: WikiEntry; categories: WikiCategory[]; allEntries?: WikiEntry[] }) {
+export function ArticleView({ entry, categories, allEntries, coreOptions }: { entry: WikiEntry; categories: WikiCategory[]; allEntries?: WikiEntry[]; coreOptions?: CoreOption[] }) {
   const meta = entry.metadata ?? {}
   const type = inferType(entry)
   const category = getCategory(categories, entry.category_slug)
@@ -357,7 +358,7 @@ export function ArticleView({ entry, categories, allEntries }: { entry: WikiEntr
   row('Tipo', typeLabel(type))
   row('Seção', <Link className="inline-entry-link" to={categoryPath(category)}>{categoryTitle(category)}</Link>)
   if (meta.npcTitle) row('Título / Cargo', <LinkedText text={meta.npcTitle} entries={allEntries} />)
-  if (meta.faction) row('Facção', <LinkedText text={meta.faction} entries={allEntries} />)
+  if (meta.faction) row('Facção', <CoreBadge name={meta.faction} kind="faction" coreOptions={coreOptions} />)
   if (meta.location) row('Localização', meta.locationSlug ? <EntryRef name={meta.location} slug={meta.locationSlug} /> : <LinkedText text={meta.location} entries={allEntries} />)
   if (meta.mapName) row('Mapa', <LinkedText text={meta.mapName} entries={allEntries} />)
   row('Nível', meta.level)
@@ -370,12 +371,12 @@ export function ArticleView({ entry, categories, allEntries }: { entry: WikiEntr
   if (meta.attributes) row('Atributos', <LinkedText text={meta.attributes} entries={allEntries} />)
   row('XP', meta.xp)
   row('Ouro', meta.gold)
-  if (meta.element) row('Elemento', <LinkedText text={meta.element} entries={allEntries} />)
+  if (meta.element) row('Elemento', <CoreBadge name={meta.element} kind="element" coreOptions={coreOptions} />)
   if (meta.weaknesses) row('Fraquezas', <LinkedText text={meta.weaknesses} entries={allEntries} />)
   if (meta.resistances) row('Resistências', <LinkedText text={meta.resistances} entries={allEntries} />)
   row('Respawn', meta.respawn)
   row('Nível necessário', meta.levelRequired)
-  row('Raridade', meta.rarity)
+  if (meta.rarity) row('Raridade', <CoreBadge name={meta.rarity} kind="rarity" coreOptions={coreOptions} />)
   row('Preço', meta.price)
   row('Venda', meta.sellback)
   if (meta.weapon) row('Arma', <LinkedText text={meta.weapon} entries={allEntries} />)
@@ -621,7 +622,7 @@ export function ArticleView({ entry, categories, allEntries }: { entry: WikiEntr
             </Section>
           )}
 
-          {tags.length > 0 && <p className="article-tags">{tags.map((tag) => <span key={tag}>{tag}</span>)}</p>}
+          {tags.length > 0 && <p className="article-tags">{tags.map((tag) => <span key={tag}><CoreBadge name={tag} kind="tag" coreOptions={coreOptions} /></span>)}</p>}
           {entry.updated_at && <p className="article-updated">Última atualização: {formatDate(entry.updated_at)}</p>}
       </div>
     </article>
@@ -648,7 +649,7 @@ export function EntryPage({ data }: { data: PublicData }) {
         <Link to="/encyclopedia">{groupLabel(category.group)}</Link><span>»</span>
         <Link to={categoryPath(category)}>{categoryTitle(category)}</Link><span>»</span>{entry.title}
       </div>
-      <ArticleView entry={entry} categories={data.categories} allEntries={data.entries} />
+      <ArticleView entry={entry} categories={data.categories} allEntries={data.entries} coreOptions={data.coreOptions} />
     </div>
   )
 }

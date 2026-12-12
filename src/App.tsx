@@ -8,7 +8,7 @@ import {
 } from './wiki/Public'
 import {
   ALL_PERMISSIONS, NO_PERMISSIONS, permissionsFromProfile,
-  type SiteTexts, type WikiCategory, type WikiEntry, type WikiPermissions, type WikiSettings,
+  type CoreOption, type SiteTexts, type WikiCategory, type WikiEntry, type WikiPermissions, type WikiSettings,
 } from './wiki/types'
 import { flatCategories } from './wiki/utils'
 
@@ -16,6 +16,7 @@ function useWikiData() {
   const [categories, setCategories] = useState<WikiCategory[]>(flatCategories)
   const [entries, setEntries] = useState<WikiEntry[]>([])
   const [settings, setSettings] = useState<WikiSettings | null>(null)
+  const [coreOptions, setCoreOptions] = useState<CoreOption[]>([])
   const [texts, setTexts] = useState<SiteTexts>({})
   const [loading, setLoading] = useState(Boolean(supabase))
   const [error, setError] = useState('')
@@ -24,10 +25,11 @@ function useWikiData() {
     if (!supabase) { setLoading(false); return }
     setError('')
     try {
-      const [categoryResult, entryResult, settingsResult] = await Promise.all([
+      const [categoryResult, entryResult, settingsResult, coreResult] = await Promise.all([
         supabase.from('wiki_categories').select('id,title,slug,group,description,sort_order').order('sort_order'),
         supabase.from('wiki_entries').select('*').eq('status', 'published').order('updated_at', { ascending: false }),
         supabase.from('wiki_settings').select('*').eq('id', 'main').maybeSingle(),
+        supabase.from('wiki_core_options').select('*').order('sort_order'),
       ])
       if (categoryResult.error) throw categoryResult.error
       if (entryResult.error) throw entryResult.error
@@ -38,6 +40,7 @@ function useWikiData() {
       if (textsEntry?.metadata?.siteTexts) setTexts(textsEntry.metadata.siteTexts)
       setEntries(allPublished.filter((e) => e.slug !== SITE_TEXTS_SLUG))
       if (settingsResult.data) setSettings(settingsResult.data as WikiSettings)
+      if (coreResult.data) setCoreOptions(coreResult.data as CoreOption[])
     } catch (loadError) {
       setError(errorMessage(loadError))
     } finally {
@@ -53,7 +56,7 @@ function useWikiData() {
     if (settings?.site_title) document.title = `${settings.site_title} — Adventure of Liberty`
   }, [settings])
 
-  const data: PublicData = { categories, entries, settings, texts, loading, error }
+  const data: PublicData = { categories, entries, settings, texts, coreOptions, loading, error }
   return { data, reload: load }
 }
 

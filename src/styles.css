@@ -368,3 +368,12 @@ body { font-size: 17px; line-height: 1.65; }
 .image-item { margin: 26px 0 6px; }
 .image-item summary span { font-size: 18px; }
 .image-item .article-photo { margin: 8px 0 18px; padding: 0 14px; }
+
+/* Dados Core: nome em Cinzel com a cor editada */
+.core-badge { font-family: Cinzel, serif; font-weight: 700; letter-spacing: .04em; font-size: 1.06em; }
+.color-dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; border: 1px solid rgba(0,0,0,.18); vertical-align: -1px; }
+.color-field { display: flex; gap: 8px; align-items: center; }
+.color-field input[type="color"] { width: 52px; height: 44px; padding: 3px; cursor: pointer; }
+.core-preview { display: flex; align-items: center; gap: 14px; padding: 13px 15px; border: 1px dashed var(--line); background: #fffdf8; }
+.core-preview small { color: var(--subtle); font-size: 10px; letter-spacing: .12em; font-weight: 700; }
+.core-preview .core-badge { font-size: 21px; }

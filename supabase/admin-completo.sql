@@ -41,3 +41,7 @@ grant select on public.wiki_admins, public.wiki_roles to authenticated;
 delete from public.wiki_categories
 where slug in ('book-of-lore','wars','merge-shops','mini-games','enhancements','housing','houses','grounds','wall-items','battle-pets','map-of-lore','chaos','cutscene-scripts')
    or "group" = 'Other Info';
+
+-- 6) Dados Core editaveis com cor e descricao (raridade etc. em Cinzel colorido).
+alter table public.wiki_core_options add column if not exists color text;
+alter table public.wiki_core_options add column if not exists description text;

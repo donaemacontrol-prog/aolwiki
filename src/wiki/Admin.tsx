@@ -622,9 +622,8 @@ function coreKindLabel(option: CoreOption) {
 function CoreManager({ coreOptions, refresh, notify, fail }: {
   coreOptions: CoreOption[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
 }) {
-  const [form, setForm] = useState<{ id?: string; kindUi: CoreKindUi; name: string; active: boolean; sort_order: number }>({
-    kindUi: 'rarity', name: '', active: true, sort_order: 999,
-  })
+  const blankForm = { kindUi: 'rarity' as CoreKindUi, name: '', active: true, sort_order: 999, color: '#9a6a24', description: '' }
+  const [form, setForm] = useState<{ id?: string; kindUi: CoreKindUi; name: string; active: boolean; sort_order: number; color: string; description: string }>(blankForm)
   const [busy, setBusy] = useState(false)
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -633,7 +632,7 @@ function CoreManager({ coreOptions, refresh, notify, fail }: {
       const isPrefixed = form.kindUi === 'element' || form.kindUi === 'faction'
       const kind: CoreOption['kind'] = isPrefixed ? 'custom' : (form.kindUi as CoreOption['kind'])
       const slug = isPrefixed ? `${form.kindUi}-${slugify(form.name)}` : slugify(form.name)
-      const payload = { kind, name: form.name.trim(), slug, active: form.active, sort_order: form.sort_order }
+      const payload = { kind, name: form.name.trim(), slug, active: form.active, sort_order: form.sort_order, color: form.color || null, description: form.description.trim() || null }
       if (!payload.name) throw new Error('Preencha o nome.')
       const client = requireSupabase()
       const { error } = form.id
@@ -641,7 +640,7 @@ function CoreManager({ coreOptions, refresh, notify, fail }: {
         : await client.from('wiki_core_options').insert(payload)
       if (error) throw error
       notify(`Dado Core “${payload.name}” salvo.`)
-      setForm({ kindUi: form.kindUi, name: '', active: true, sort_order: 999 })
+      setForm({ ...blankForm, kindUi: form.kindUi })
       await refresh()
     } catch (err) { fail(err) } finally { setBusy(false) }
   }
@@ -658,18 +657,31 @@ function CoreManager({ coreOptions, refresh, notify, fail }: {
     <div className="admin-editor single-editor">
       <form className="admin-form" onSubmit={submit}>
         <h2>{form.id ? 'Editar dado Core' : 'Novo dado Core'}</h2>
-        <p className="form-help">Raridades, elementos, facções, tags e localizações alimentam os seletores do Studio.</p>
+        <p className="form-help">Raridades, elementos, facções, tags e localizações alimentam os seletores do Studio. A cor aparece no nome exibido na página do registro, na fonte Cinzel dos títulos.</p>
         <label>Tipo
           <select value={form.kindUi} onChange={(e) => setForm({ ...form, kindUi: e.target.value as CoreKindUi })}>
             {CORE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
           </select>
         </label>
         <label>Nome<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex.: Lendário, Fogo, Mogrown" required /></label>
-        <label>Ordem<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
+        <div className="field-grid">
+          <label>Cor
+            <span className="color-field">
+              <input type="color" value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} />
+              <input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} placeholder="#9a6a24" />
+            </span>
+          </label>
+          <label>Ordem<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
+        </div>
+        <div className="core-preview">
+          <small>PRÉVIA NA PÁGINA</small>
+          <span className="core-badge" style={{ color: form.color }}>{form.name || 'Nome do registro'}</span>
+        </div>
+        <label>Descrição (opcional)<textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Ex.: Raridade máxima, drops de bosses..." /></label>
         <label className="checkbox-field"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Ativo (aparece nos seletores)</label>
         <div className="form-actions">
           <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar dado Core'}</button>
-          {form.id && <button type="button" className="mini-button" onClick={() => setForm({ kindUi: 'rarity', name: '', active: true, sort_order: 999 })}>Cancelar edição</button>}
+          {form.id && <button type="button" className="mini-button" onClick={() => setForm(blankForm)}>Cancelar edição</button>}
         </div>
       </form>
       <div className="admin-list">
@@ -681,9 +693,14 @@ function CoreManager({ coreOptions, refresh, notify, fail }: {
               <h3 className="manager-group-title">{kind.label}</h3>
               {items.map((option) => (
                 <div className="admin-row" key={option.id ?? `${option.kind}-${option.slug}`}>
-                  <span><strong>{option.name}</strong><small>{coreKindLabel(option)} · /{option.slug} · {option.active ? 'ativo' : 'inativo'}</small></span>
+                  <span>
+                    <strong className="core-badge" style={option.color ? { color: option.color } : undefined}>
+                      {option.color && <i className="color-dot" style={{ background: option.color }} />}{option.name}
+                    </strong>
+                    <small>{coreKindLabel(option)} · {option.active ? 'ativo' : 'inativo'}{option.description ? ` · ${option.description}` : ''}</small>
+                  </span>
                   <div className="admin-row-actions">
-                    <button type="button" onClick={() => setForm({ id: option.id, kindUi: coreKindUi(option), name: option.name, active: option.active, sort_order: option.sort_order })}>Editar</button>
+                    <button type="button" onClick={() => setForm({ id: option.id, kindUi: coreKindUi(option), name: option.name, active: option.active, sort_order: option.sort_order, color: option.color || '#9a6a24', description: option.description || '' })}>Editar</button>
                     <button type="button" className="danger" onClick={() => void remove(option)}>Excluir</button>
                   </div>
                 </div>
