@@ -365,3 +365,6 @@ body { font-size: 17px; line-height: 1.65; }
 .selection-link-bar .mini-button { background: var(--gold); border-color: var(--gold); color: #fff9ed; }
 .selection-link-bar .mini-button:disabled { opacity: .45; cursor: not-allowed; }
 @media (max-width: 860px) { .selection-link-bar { bottom: 12px; padding: 10px; } .selection-link-bar select, .selection-link-bar input { max-width: 42vw; } }
+.image-item { margin: 26px 0 6px; }
+.image-item summary span { font-size: 18px; }
+.image-item .article-photo { margin: 8px 0 18px; padding: 0 14px; }

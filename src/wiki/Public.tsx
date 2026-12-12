@@ -410,22 +410,25 @@ export function ArticleView({ entry, categories, allEntries }: { entry: WikiEntr
           </dl>
         )}
         {mainImage && (
-          <figure className="article-photo">
-            <img src={mainImage} alt={variations[activeVariation]?.alt || entry.title} />
-            {variations.length > 1 && (
-              <div className="variation-switcher">
-                <small>VERSÃO</small>
-                <div>
-                  {variations.map((variation, i) => (
-                    <button key={`${variation.label}-${i}`} type="button" className={i === activeVariation ? 'active' : ''} onClick={() => setActiveVariation(i)}>
-                      {variation.image && <img src={variation.image} alt="" />}<span>{variation.label}</span>
-                    </button>
-                  ))}
+          <details className="skill-item image-item">
+            <summary><b>+</b><span>Imagem — {entry.title}</span><small>clique para ver</small></summary>
+            <figure className="article-photo">
+              <img src={mainImage} alt={variations[activeVariation]?.alt || entry.title} />
+              {variations.length > 1 && (
+                <div className="variation-switcher">
+                  <small>VERSÃO</small>
+                  <div>
+                    {variations.map((variation, i) => (
+                      <button key={`${variation.label}-${i}`} type="button" className={i === activeVariation ? 'active' : ''} onClick={() => setActiveVariation(i)}>
+                        {variation.image && <img src={variation.image} alt="" />}<span>{variation.label}</span>
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-            {variations.length === 1 && variations[0].label && <figcaption>{variations[0].label}</figcaption>}
-          </figure>
+              )}
+              {variations.length === 1 && variations[0].label && <figcaption>{variations[0].label}</figcaption>}
+            </figure>
+          </details>
         )}
       </div>
       <div className="article-sections">
@@ -584,8 +587,15 @@ export function ArticleView({ entry, categories, allEntries }: { entry: WikiEntr
 
           {gallery.length > 0 && (
             <Section title="Galeria">
-              <div className="article-gallery">
-                {gallery.map((image, i) => <img key={`${image}-${i}`} src={image} alt={meta.imageAlts?.[i] || `${entry.title} ${i + 1}`} loading="lazy" />)}
+              <div className="skill-accordion">
+                {gallery.map((image, i) => (
+                  <details key={`${image}-${i}`} className="skill-item image-item">
+                    <summary><b>+</b><span>{meta.imageAlts?.[i] || `Imagem ${i + 1} — ${entry.title}`}</span><small>clique para ver</small></summary>
+                    <figure className="article-photo">
+                      <img src={image} alt={meta.imageAlts?.[i] || `${entry.title} ${i + 1}`} loading="lazy" />
+                    </figure>
+                  </details>
+                ))}
               </div>
             </Section>
           )}
