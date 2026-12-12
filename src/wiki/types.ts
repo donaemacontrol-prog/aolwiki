@@ -44,7 +44,7 @@ export type SkillData = { name: string; cost?: string; cooldown?: string; descri
 export type CustomField = { name: string; value: string }
 export type NpcButton = { label: string; action?: string; slug?: string }
 
-export type MenuItem = { label: string; url: string; visible?: boolean }
+export type MenuItem = { label: string; url: string; visible?: boolean; font?: string; color?: string; hoverColor?: string; bg?: string; discord?: boolean }
 export type SiteTexts = {
   menuItems?: MenuItem[]
   menuFont?: string

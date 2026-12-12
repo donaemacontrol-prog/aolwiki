@@ -732,14 +732,12 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
       { label: 'Enciclopédia', url: '/encyclopedia', visible: true },
       { label: 'Novidades', url: '/new-releases', visible: true },
       { label: data.texts.mainSiteLabel || 'Site Oficial', url: data.texts.mainSiteUrl || 'https://adventureofliberty.com/', visible: true },
+      { label: data.texts.discordLabel || 'AOL Oficial', url: data.texts.discordUrl || 'https://discord.gg/CAfmBDkgA', visible: true, discord: true },
     ],
   }))
   const [editingMenuIndex, setEditingMenuIndex] = useState<number | null>(null)
   const [menuItemBackup, setMenuItemBackup] = useState<string>('')
   const [busy, setBusy] = useState(false)
-  const textField = (label: string, key: 'discordLabel' | 'discordUrl', placeholder?: string) => (
-    <label>{label}<input value={texts[key] ?? ''} onChange={(e) => setTexts({ ...texts, [key]: e.target.value })} placeholder={placeholder} /></label>
-  )
   const save = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
@@ -778,6 +776,40 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
                       <label>Link (URL)<input value={item.url} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, url: e.target.value } : it) })} placeholder="/encyclopedia ou https://..." /></label>
                     </div>
                     <label className="checkbox-field"><input type="checkbox" checked={item.visible !== false} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, visible: e.target.checked } : it) })} /> Visível no menu</label>
+                    <div className="field-grid">
+                      <label>Fonte deste item
+                        <select value={item.font ?? ''} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, font: e.target.value || undefined } : it) })}>
+                          <option value="">Padrão (Manrope)</option>
+                          <option value="Cinzel, serif">Cinzel (títulos do site oficial)</option>
+                          <option value="Manrope, sans-serif">Manrope</option>
+                          <option value="Georgia, serif">Georgia</option>
+                          <option value="'Times New Roman', serif">Times New Roman</option>
+                          <option value="Verdana, sans-serif">Verdana</option>
+                        </select>
+                      </label>
+                      <label>Cor do texto deste item
+                        <span className="color-row">
+                          <input type="color" value={item.color || '#6d675c'} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, color: e.target.value } : it) })} />
+                          <input value={item.color ?? ''} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, color: e.target.value || undefined } : it) })} placeholder="padrão" />
+                        </span>
+                      </label>
+                      <label>Cor ao passar o mouse
+                        <span className="color-row">
+                          <input type="color" value={item.hoverColor || '#9a6a24'} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, hoverColor: e.target.value } : it) })} />
+                          <input value={item.hoverColor ?? ''} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, hoverColor: e.target.value || undefined } : it) })} placeholder="padrão" />
+                        </span>
+                      </label>
+                      <label>Cor de fundo deste item
+                        <span className="color-row">
+                          <input type="color" value={item.bg || '#fbfaf7'} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, bg: e.target.value } : it) })} />
+                          <input value={item.bg ?? ''} onChange={(e) => setTexts({ ...texts, menuItems: (texts.menuItems ?? []).map((it, i) => i === index ? { ...it, bg: e.target.value || undefined } : it) })} placeholder="padrão" />
+                        </span>
+                      </label>
+                    </div>
+                    <div className="core-preview">
+                      <small>PRÉVIA DESTE ITEM</small>
+                      <span style={{ fontFamily: item.font, color: item.color, background: item.bg, padding: item.bg ? '4px 12px' : undefined, fontWeight: 700 }}>{item.label || 'Texto do item'}</span>
+                    </div>
                     <div className="form-actions">
                       <button type="button" className="gold-button" onClick={() => setEditingMenuIndex(null)}>Concluir este item</button>
                       <button type="button" className="mini-button" onClick={() => {
@@ -808,41 +840,6 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
           <div className="form-actions">
             <button type="button" className="mini-button" onClick={() => { const items = [...(texts.menuItems ?? []), { label: '', url: '/', visible: true }]; setTexts({ ...texts, menuItems: items }); setMenuItemBackup(JSON.stringify(items[items.length - 1])); setEditingMenuIndex(items.length - 1) }}>+ Adicionar item ao menu</button>
           </div>
-          <div className="field-grid">
-            <label>Fonte do menu
-              <select value={texts.menuFont ?? ''} onChange={(e) => setTexts({ ...texts, menuFont: e.target.value })}>
-                <option value="">Padrão (Manrope)</option>
-                <option value="Cinzel, serif">Cinzel (títulos do site oficial)</option>
-                <option value="Manrope, sans-serif">Manrope</option>
-                <option value="Georgia, serif">Georgia</option>
-                <option value="'Times New Roman', serif">Times New Roman</option>
-                <option value="Verdana, sans-serif">Verdana</option>
-              </select>
-            </label>
-            <label>Cor do texto do menu
-              <span className="color-row">
-                <input type="color" value={texts.menuColor || '#6d675c'} onChange={(e) => setTexts({ ...texts, menuColor: e.target.value })} />
-                <input value={texts.menuColor ?? ''} onChange={(e) => setTexts({ ...texts, menuColor: e.target.value })} placeholder="padrão" />
-              </span>
-            </label>
-            <label>Cor ao passar o mouse
-              <span className="color-row">
-                <input type="color" value={texts.menuHoverColor || '#9a6a24'} onChange={(e) => setTexts({ ...texts, menuHoverColor: e.target.value })} />
-                <input value={texts.menuHoverColor ?? ''} onChange={(e) => setTexts({ ...texts, menuHoverColor: e.target.value })} placeholder="padrão" />
-              </span>
-            </label>
-            <label>Cor de fundo do menu
-              <span className="color-row">
-                <input type="color" value={texts.menuBg || '#fbfaf7'} onChange={(e) => setTexts({ ...texts, menuBg: e.target.value })} />
-                <input value={texts.menuBg ?? ''} onChange={(e) => setTexts({ ...texts, menuBg: e.target.value })} placeholder="padrão" />
-              </span>
-            </label>
-          </div>
-          <div className="field-grid">
-            {textField('Botão Discord: texto', 'discordLabel', 'AOL Oficial')}
-            {textField('Botão Discord: link', 'discordUrl', 'https://discord.gg/CAfmBDkgA')}
-          </div>
-          <label className="checkbox-field"><input type="checkbox" checked={texts.discordVisible !== false} onChange={(e) => setTexts({ ...texts, discordVisible: e.target.checked })} /> Mostrar botão do Discord no menu</label>
           <label className="checkbox-field"><input type="checkbox" checked={texts.langVisible !== false} onChange={(e) => setTexts({ ...texts, langVisible: e.target.checked })} /> Mostrar seletor de idioma (PT-BR, EN-US, ES, PH)</label>
       </fieldset>
       <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar menu'}</button>

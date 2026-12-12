@@ -449,3 +449,5 @@ body { font-size: 17px; line-height: 1.65; }
 .menu-manager { max-width: 860px; }
 .menu-manager .list-editor-row { padding: 16px; }
 .menu-manager .list-editor-fields strong { font-size: 19px; color: var(--blue); font-family: Cinzel, serif; }
+.menu-item-link:hover, .mobile-nav a.menu-item-link:hover { color: var(--item-hover, var(--menu-hover, var(--gold-deep))) !important; }
+.top-nav .discord-button, .mobile-nav .discord-button { color: #fff; }

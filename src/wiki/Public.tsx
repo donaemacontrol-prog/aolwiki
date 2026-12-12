@@ -43,6 +43,7 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
     { label: t(lang, 'encyclopedia'), url: '/encyclopedia' },
     { label: t(lang, 'news'), url: '/new-releases' },
     { label: texts.mainSiteLabel || t(lang, 'officialSite'), url: texts.mainSiteUrl || 'https://adventureofliberty.com/' },
+    ...(texts.discordVisible !== false ? [{ label: texts.discordLabel || 'AOL Oficial', url: texts.discordUrl || 'https://discord.gg/CAfmBDkgA', discord: true }] : []),
   ]).filter((item) => item.visible !== false && item.label && item.url)
   const menuStyle = {
     ...(texts.menuBg ? { background: texts.menuBg } : {}),
@@ -50,9 +51,25 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
     ...(texts.menuColor ? { ['--menu-color' as string]: texts.menuColor } : {}),
     ...(texts.menuHoverColor ? { ['--menu-hover' as string]: texts.menuHoverColor } : {}),
   } as React.CSSProperties
-  const renderItem = (item: { label: string; url: string }, onClick?: () => void) => item.url.startsWith('/')
-    ? <NavLink key={item.label + item.url} to={item.url} onClick={onClick}>{item.label}</NavLink>
-    : <a key={item.label + item.url} href={item.url} target="_blank" rel="noreferrer" onClick={onClick}>{item.label} ↗</a>
+  const renderItem = (item: { label: string; url: string; font?: string; color?: string; hoverColor?: string; bg?: string; discord?: boolean }, onClick?: () => void) => {
+    const style = {
+      ...(item.font ? { fontFamily: item.font } : {}),
+      ...(item.color ? { color: item.color } : {}),
+      ...(item.bg ? { background: item.bg } : {}),
+      ...(item.hoverColor ? { ['--item-hover' as string]: item.hoverColor } : {}),
+    } as React.CSSProperties
+    if (item.discord) {
+      return (
+        <a key={item.label + item.url} className="discord-button" style={style} href={item.url} target="_blank" rel="noreferrer" onClick={onClick} title={`Discord — ${item.label}`}>
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.93-1.51 13.78 13.78 0 0 0-.64 1.28 18.27 18.27 0 0 0-5.5 0 13.78 13.78 0 0 0-.64-1.28h-.05A19.74 19.74 0 0 0 3.64 4.37C.53 9.05-.32 13.58.1 18.06a19.93 19.93 0 0 0 6.04 3.03c.24-.33.48-.68.69-1.04a12.9 12.9 0 0 1-1.08-.52c.09-.06.18-.13.27-.2a14.2 14.2 0 0 0 12.04 0c.09.07.18.14.27.2-.35.2-.71.37-1.08.52.21.36.45.71.69 1.04a19.84 19.84 0 0 0 6.03-3.03c.5-5.18-.84-9.68-3.65-13.69ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42s.95-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42s.95-2.42 2.15-2.42c1.22 0 2.18 1.1 2.16 2.42 0 1.34-.94 2.42-2.16 2.42Z"/></svg>
+          <span>{item.label}</span>
+        </a>
+      )
+    }
+    return item.url.startsWith('/')
+      ? <NavLink key={item.label + item.url} to={item.url} style={style} className="menu-item-link" onClick={onClick}>{item.label}</NavLink>
+      : <a key={item.label + item.url} href={item.url} target="_blank" rel="noreferrer" style={style} className="menu-item-link" onClick={onClick}>{item.label} ↗</a>
+  }
   return (
     <header className="wiki-header" style={menuStyle}>
       <div className="header-inner">
@@ -61,12 +78,6 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
           {menuItems.map((item) => renderItem(item))}
         </nav>
         <div className="header-tools">
-          {texts.discordVisible !== false && (
-          <a className="discord-button" href={texts.discordUrl || 'https://discord.gg/CAfmBDkgA'} target="_blank" rel="noreferrer" title={`Discord — ${texts.discordLabel || 'AOL Oficial'}`}>
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.93-1.51 13.78 13.78 0 0 0-.64 1.28 18.27 18.27 0 0 0-5.5 0 13.78 13.78 0 0 0-.64-1.28h-.05A19.74 19.74 0 0 0 3.64 4.37C.53 9.05-.32 13.58.1 18.06a19.93 19.93 0 0 0 6.04 3.03c.24-.33.48-.68.69-1.04a12.9 12.9 0 0 1-1.08-.52c.09-.06.18-.13.27-.2a14.2 14.2 0 0 0 12.04 0c.09.07.18.14.27.2-.35.2-.71.37-1.08.52.21.36.45.71.69 1.04a19.84 19.84 0 0 0 6.03-3.03c.5-5.18-.84-9.68-3.65-13.69ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42s.95-2.42 2.16-2.42c1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42s.95-2.42 2.15-2.42c1.22 0 2.18 1.1 2.16 2.42 0 1.34-.94 2.42-2.16 2.42Z"/></svg>
-            <span>{texts.discordLabel || 'AOL Oficial'}</span>
-          </a>
-          )}
           {texts.langVisible !== false && (
           <label className="lang-select" title={t(lang, 'language')}>
             <span aria-hidden="true">🌐</span>
@@ -85,9 +96,6 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
         <div className="mobile-menu">
           <nav className="mobile-nav">
             {menuItems.map((item) => renderItem(item, closeMenu))}
-            {texts.discordVisible !== false && (
-              <a className="discord-button mobile" href={texts.discordUrl || 'https://discord.gg/CAfmBDkgA'} target="_blank" rel="noreferrer">Discord — {texts.discordLabel || 'AOL Oficial'}</a>
-            )}
           </nav>
           {texts.langVisible !== false && (
           <div className="mobile-lang">
