@@ -1,0 +1,919 @@
+import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
+import { errorMessage, requireSupabase, storagePathFromUrl, uploadWikiImage } from './data'
+import { EntryForm, ImageField, blankEntry } from './EntryForm'
+import type { PublicData } from './Public'
+import {
+  permissionsFromProfile, permissionsToProfile,
+  type CoreOption, type SiteTexts, type TeamProfile, type WikiCategory, type WikiEntry, type WikiMedia, type WikiPermissions,
+} from './types'
+import { categoryTitle, entryCover, formatDate, groupCategories, groupLabel, inferType, slugify, typeLabel } from './utils'
+
+const USERNAME_EMAIL = 'cristianofarias@gmail.com'
+export const SITE_TEXTS_SLUG = '__site-texts'
+
+export function WikiLogin() {
+  const [username, setUsername] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setError(''); setBusy(true)
+    try {
+      const client = requireSupabase()
+      const normalized = username.trim().toLowerCase()
+      const login = normalized === 'cristianofarias' ? USERNAME_EMAIL : normalized.includes('@') ? normalized : `${normalized}@aolwiki.local`
+      const { error: authError } = await client.auth.signInWithPassword({ email: login, password })
+      if (authError) setError('Usuário ou senha inválidos, ou conta ainda não autorizada na AOL Wiki.')
+    } catch (err) {
+      setError(errorMessage(err))
+    } finally { setBusy(false) }
+  }
+  return (
+    <div className="login-page">
+      <div className="admin-form login-card">
+        <span className="eyebrow">AOL WIKI</span>
+        <h1>Acesso administrativo</h1>
+        <p>Entre para criar e publicar páginas do universo Adventure of Liberty.</p>
+        <form onSubmit={submit}>
+          <label>Usuário<input value={username} onChange={(e) => setUsername(e.target.value)} required autoComplete="username" placeholder="Digite seu usuário" /></label>
+          <label>Senha<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" placeholder="Digite sua senha" /></label>
+          {error && <div className="admin-message error">{error}</div>}
+          <button className="gold-button" disabled={busy}>{busy ? 'Entrando…' : 'Entrar no painel'}</button>
+        </form>
+        <Link to="/" className="text-link">← Voltar à Wiki</Link>
+      </div>
+    </div>
+  )
+}
+
+type Section = 'central' | 'artigos' | 'studio' | 'categorias' | 'midia' | 'core' | 'aparencia' | 'equipe'
+const SECTION_PERMISSION: Record<Section, keyof WikiPermissions | null> = {
+  central: null, artigos: 'articles', studio: 'articles', categorias: 'categories',
+  midia: 'media', core: 'core', aparencia: 'appearance', equipe: 'team',
+}
+function sectionFromPath(pathname: string): Section {
+  if (pathname.includes('/studio')) return 'studio'
+  if (pathname.includes('/artigos')) return 'artigos'
+  if (pathname.includes('/categorias') || pathname.includes('/categories')) return 'categorias'
+  if (pathname.includes('/midia') || pathname.includes('/media')) return 'midia'
+  if (pathname.includes('/core')) return 'core'
+  if (pathname.includes('/aparencia')) return 'aparencia'
+  if (pathname.includes('/equipe') || pathname.includes('/team')) return 'equipe'
+  return 'central'
+}
+
+export function Admin({ data, reload, permissions, userLabel }: {
+  data: PublicData
+  reload: () => Promise<void>
+  permissions: WikiPermissions
+  userLabel: string
+}) {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const section = sectionFromPath(location.pathname)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [allEntries, setAllEntries] = useState<WikiEntry[]>([])
+  const [coreOptions, setCoreOptions] = useState<CoreOption[]>([])
+  const [media, setMedia] = useState<WikiMedia[]>([])
+  const [loadingAdmin, setLoadingAdmin] = useState(true)
+  const [savingEntry, setSavingEntry] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const [passwordForm, setPasswordForm] = useState({ next: '', confirm: '' })
+
+  const notify = (msg: string) => { setMessage(msg); setError('') }
+  const fail = (err: unknown) => { setError(errorMessage(err)); setMessage('') }
+
+  const loadAdmin = useCallback(async () => {
+    setLoadingAdmin(true)
+    try {
+      const client = requireSupabase()
+      const [entriesResult, coreResult, mediaResult] = await Promise.all([
+        client.from('wiki_entries').select('*').order('updated_at', { ascending: false }),
+        client.from('wiki_core_options').select('*').order('sort_order'),
+        client.from('wiki_media').select('*').order('created_at', { ascending: false }),
+      ])
+      if (entriesResult.error) throw entriesResult.error
+      if (coreResult.error) throw coreResult.error
+      if (mediaResult.error) throw mediaResult.error
+      setAllEntries((entriesResult.data ?? []) as WikiEntry[])
+      setCoreOptions((coreResult.data ?? []) as CoreOption[])
+      setMedia((mediaResult.data ?? []) as WikiMedia[])
+    } catch (err) {
+      fail(err)
+    } finally { setLoadingAdmin(false) }
+  }, [])
+
+  useEffect(() => { void loadAdmin() }, [loadAdmin])
+
+  const refreshAll = useCallback(async () => { await Promise.all([loadAdmin(), reload()]) }, [loadAdmin, reload])
+
+  const visibleEntries = useMemo(() => allEntries.filter((e) => e.slug !== SITE_TEXTS_SLUG), [allEntries])
+  const hasAnyPermission = Object.values(permissions).some(Boolean)
+  const sectionAllowed = SECTION_PERMISSION[section] === null || permissions[SECTION_PERMISSION[section]!]
+
+  const saveEntry = async (entry: WikiEntry) => {
+    const client = requireSupabase()
+    const payload = {
+      title: entry.title.trim(),
+      slug: entry.slug || slugify(entry.title),
+      category_slug: entry.category_slug,
+      summary: entry.summary,
+      content: entry.content,
+      status: entry.status,
+      metadata: entry.metadata ?? {},
+      cover_image_url: entry.cover_image_url || null,
+    }
+    if (!payload.title || !payload.category_slug) throw new Error('Preencha nome e seção do registro.')
+    if (entry.id) {
+      const { error: updateError } = await client.from('wiki_entries').update(payload).eq('id', entry.id)
+      if (updateError) throw updateError
+    } else {
+      const { error: insertError } = await client.from('wiki_entries').insert(payload)
+      if (insertError) throw insertError
+    }
+    return payload
+  }
+
+  const handleSubmitEntry = async (entry: WikiEntry) => {
+    setSavingEntry(true)
+    try {
+      const saved = await saveEntry(entry)
+      notify(entry.status === 'published' ? `“${saved.title}” publicado na Wiki em tempo real.` : `Rascunho “${saved.title}” salvo.`)
+      await refreshAll()
+      navigate('/admin/artigos')
+    } catch (err) { fail(err) } finally { setSavingEntry(false) }
+  }
+
+  const handleAutosave = async (entry: WikiEntry): Promise<string> => {
+    // Só rascunhos chegam aqui (o formulário bloqueia autosave de publicado).
+    const client = requireSupabase()
+    const payload = {
+      title: entry.title.trim(), slug: entry.slug || slugify(entry.title), category_slug: entry.category_slug,
+      summary: entry.summary, content: entry.content, status: 'draft' as const,
+      metadata: entry.metadata ?? {}, cover_image_url: entry.cover_image_url || null,
+    }
+    const { error: upsertError } = await client.from('wiki_entries').upsert(payload, { onConflict: 'slug' })
+    if (upsertError) throw upsertError
+    return `Rascunho salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
+  }
+
+  const logout = async () => {
+    try {
+      const { error: signOutError } = await requireSupabase().auth.signOut()
+      if (signOutError) throw signOutError
+      navigate('/admin')
+    } catch (err) { fail(err) }
+  }
+
+  const changePassword = async (event: FormEvent) => {
+    event.preventDefault()
+    if (passwordForm.next.length < 8 || passwordForm.next !== passwordForm.confirm) {
+      setError('A nova senha precisa ter pelo menos 8 caracteres e as duas confirmações devem ser iguais.')
+      return
+    }
+    try {
+      const { error: pwError } = await requireSupabase().auth.updateUser({ password: passwordForm.next })
+      if (pwError) throw pwError
+      notify('Senha alterada com sucesso.')
+      setPasswordForm({ next: '', confirm: '' })
+      setPasswordOpen(false)
+    } catch (err) { fail(err) }
+  }
+
+  const navItems: { section: Section; label: string; path: string; badge?: number }[] = [
+    { section: 'central', label: '◈ Central', path: '/admin' },
+    ...(permissions.articles ? [
+      { section: 'artigos' as Section, label: 'Artigos', path: '/admin/artigos', badge: visibleEntries.length },
+      { section: 'studio' as Section, label: '+ Novo registro', path: '/admin/studio' },
+    ] : []),
+    ...(permissions.categories ? [{ section: 'categorias' as Section, label: 'Categorias', path: '/admin/categorias', badge: data.categories.length }] : []),
+    ...(permissions.media ? [{ section: 'midia' as Section, label: 'Mídia', path: '/admin/midia', badge: media.length }] : []),
+    ...(permissions.core ? [{ section: 'core' as Section, label: 'Dados Core', path: '/admin/core' }] : []),
+    ...(permissions.appearance ? [{ section: 'aparencia' as Section, label: 'Aparência e Textos', path: '/admin/aparencia' }] : []),
+    ...(permissions.team ? [{ section: 'equipe' as Section, label: '🛡 Equipe / Acessos', path: '/admin/equipe' }] : []),
+  ]
+
+  const editSlug = searchParams.get('edit')
+  const editingEntry = editSlug ? visibleEntries.find((e) => e.slug === editSlug) : undefined
+
+  return (
+    <div className="admin-page">
+      <div className="admin-heading">
+        <div>
+          <span className="eyebrow">CENTRAL ADMINISTRATIVA</span>
+          <span className="admin-badge">◈ ADMIN</span>
+          <h1>Painel da Wiki</h1>
+          <p>Logado como <strong>{userLabel}</strong>. Edite artigos, categorias, mídia, aparência e acessos — tudo reflete no site em tempo real ao publicar.</p>
+        </div>
+        <div className="admin-heading-actions">
+          <button type="button" className="light-button dark" onClick={() => setPasswordOpen((open) => !open)}>Alterar senha</button>
+          <button type="button" className="light-button dark" onClick={() => void logout()}>Sair</button>
+          <Link to="/" className="light-button dark">Ver Wiki</Link>
+        </div>
+      </div>
+
+      {message && <div className="admin-message success">{message}</div>}
+      {error && <div className="admin-message error">{error}</div>}
+
+      {passwordOpen && (
+        <form className="password-panel" onSubmit={changePassword}>
+          <input type="password" minLength={8} value={passwordForm.next} onChange={(e) => setPasswordForm({ ...passwordForm, next: e.target.value })} placeholder="Nova senha" required />
+          <input type="password" minLength={8} value={passwordForm.confirm} onChange={(e) => setPasswordForm({ ...passwordForm, confirm: e.target.value })} placeholder="Confirme a nova senha" required />
+          <button className="gold-button">Salvar nova senha</button>
+        </form>
+      )}
+
+      {!hasAnyPermission ? (
+        <div className="empty-wiki">
+          <h2>Sem permissões neste painel</h2>
+          <p>Sua conta entrou, mas ainda não tem áreas liberadas. Peça a um administrador da Wiki para liberar seu acesso na aba Equipe.</p>
+        </div>
+      ) : (
+        <>
+          <nav className="admin-tabs" aria-label="Áreas do painel">
+            {navItems.map((item) => (
+              <Link key={item.section} className={section === item.section ? 'active' : ''} to={item.path}>
+                {item.label}{item.badge !== undefined && <b>{item.badge}</b>}
+              </Link>
+            ))}
+          </nav>
+
+          {!sectionAllowed ? (
+            <div className="empty-wiki"><h2>Área não liberada</h2><p>Seu acesso não inclui esta área do painel.</p></div>
+          ) : loadingAdmin && section !== 'central' ? (
+            <p className="muted-note">Carregando dados do painel…</p>
+          ) : (
+            <>
+              {section === 'central' && (
+                <Central entries={visibleEntries} categories={data.categories} mediaCount={media.length} coreCount={coreOptions.length} permissions={permissions} />
+              )}
+              {section === 'artigos' && (
+                <ArticlesManager entries={visibleEntries} categories={data.categories} refresh={refreshAll} notify={notify} fail={fail} />
+              )}
+              {section === 'studio' && (
+                editSlug && !editingEntry && !loadingAdmin
+                  ? <div className="empty-wiki"><h2>Artigo não encontrado</h2><p>O slug “{editSlug}” não existe ou foi excluído.</p><Link className="gold-button" to="/admin/artigos">Voltar aos artigos</Link></div>
+                  : <EntryForm
+                      key={editingEntry?.id ?? 'novo'}
+                      initial={editingEntry ?? blankEntry()}
+                      categories={data.categories}
+                      coreOptions={coreOptions}
+                      allEntries={visibleEntries}
+                      onSubmit={handleSubmitEntry}
+                      onAutosave={handleAutosave}
+                      saving={savingEntry}
+                    />
+              )}
+              {section === 'categorias' && (
+                <CategoriesManager categories={data.categories} refresh={refreshAll} notify={notify} fail={fail} />
+              )}
+              {section === 'midia' && (
+                <MediaManager media={media} refresh={refreshAll} notify={notify} fail={fail} />
+              )}
+              {section === 'core' && (
+                <CoreManager coreOptions={coreOptions} refresh={refreshAll} notify={notify} fail={fail} />
+              )}
+              {section === 'aparencia' && (
+                <AppearanceManager data={data} allEntries={allEntries} refresh={refreshAll} notify={notify} fail={fail} />
+              )}
+              {section === 'equipe' && (
+                <TeamManager notify={notify} fail={fail} />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
+function Central({ entries, categories, mediaCount, coreCount, permissions }: {
+  entries: WikiEntry[]; categories: WikiCategory[]; mediaCount: number; coreCount: number; permissions: WikiPermissions
+}) {
+  const published = entries.filter((e) => e.status === 'published').length
+  const drafts = entries.length - published
+  return (
+    <div className="admin-overview">
+      <div className="admin-stat"><span>Artigos publicados</span><strong>{published}</strong><small>visíveis no site</small></div>
+      <div className="admin-stat"><span>Rascunhos</span><strong>{drafts}</strong><small>aguardando publicação</small></div>
+      <div className="admin-stat"><span>Categorias</span><strong>{categories.length}</strong><small>estrutura da enciclopédia</small></div>
+      <div className="admin-stat"><span>Imagens na mídia</span><strong>{mediaCount}</strong><small>galeria da Wiki</small></div>
+      <div className="admin-stat"><span>Dados Core</span><strong>{coreCount}</strong><small>raridades, tags, elementos...</small></div>
+      <div className="admin-guide">
+        <span className="eyebrow">WIKI STUDIO</span>
+        <h2>Pronto para criar?</h2>
+        <p>Crie NPCs com quests clicáveis, monstros com HP/ataques/drops, localizações com mapa, itens com versões Old/New — tudo com foto enviada direto do aparelho e prévia ao vivo.</p>
+        <div className="admin-heading-actions">
+          {permissions.articles && <Link to="/admin/studio" className="gold-button">+ Novo registro</Link>}
+          {permissions.articles && <Link to="/admin/artigos" className="light-button">Gerenciar artigos</Link>}
+        </div>
+      </div>
+      {entries.length > 0 && (
+        <div className="admin-list saved-entries">
+          <h3>Atualizados recentemente</h3>
+          {entries.slice(0, 8).map((entry) => (
+            <div className="admin-row" key={entry.id ?? entry.slug}>
+              <span><strong>{entry.title}</strong><small>{typeLabel(inferType(entry))} · {entry.status === 'published' ? 'Publicado' : 'Rascunho'} · {formatDate(entry.updated_at)}</small></span>
+              {permissions.articles && <div className="admin-row-actions"><Link to={`/admin/studio?edit=${entry.slug}`}>Editar</Link></div>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ArticlesManager({ entries, categories, refresh, notify, fail }: {
+  entries: WikiEntry[]; categories: WikiCategory[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
+}) {
+  const [query, setQuery] = useState('')
+  const [categoryFilter, setCategoryFilter] = useState('')
+  const [typeFilter, setTypeFilter] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [busySlug, setBusySlug] = useState('')
+  const types = useMemo(() => [...new Set(entries.map((e) => inferType(e)))], [entries])
+  const filtered = entries.filter((entry) => {
+    if (categoryFilter && entry.category_slug !== categoryFilter) return false
+    if (typeFilter && inferType(entry) !== typeFilter) return false
+    if (statusFilter && entry.status !== statusFilter) return false
+    if (!query.trim()) return true
+    const q = query.toLowerCase()
+    return [entry.title, entry.slug, entry.summary, entry.metadata?.tags ?? ''].join(' ').toLowerCase().includes(q)
+  })
+
+  const toggleStatus = async (entry: WikiEntry) => {
+    setBusySlug(entry.slug)
+    try {
+      const next = entry.status === 'published' ? 'draft' : 'published'
+      const { error } = await requireSupabase().from('wiki_entries').update({ status: next }).eq('id', entry.id)
+      if (error) throw error
+      notify(next === 'published' ? `“${entry.title}” publicado.` : `“${entry.title}” voltou para rascunho.`)
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusySlug('') }
+  }
+  const duplicate = async (entry: WikiEntry) => {
+    setBusySlug(entry.slug)
+    try {
+      let slug = `${entry.slug}-copia`
+      let counter = 2
+      while (entries.some((e) => e.slug === slug)) slug = `${entry.slug}-copia-${counter++}`
+      const { error } = await requireSupabase().from('wiki_entries').insert({
+        title: `${entry.title} (cópia)`, slug, category_slug: entry.category_slug, summary: entry.summary,
+        content: entry.content, status: 'draft', metadata: entry.metadata ?? {}, cover_image_url: entry.cover_image_url,
+      })
+      if (error) throw error
+      notify(`Cópia de “${entry.title}” criada como rascunho.`)
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusySlug('') }
+  }
+  const remove = async (entry: WikiEntry) => {
+    if (!window.confirm(`Excluir “${entry.title}” definitivamente? Essa ação não tem volta.`)) return
+    setBusySlug(entry.slug)
+    try {
+      const { error } = await requireSupabase().from('wiki_entries').delete().eq('id', entry.id)
+      if (error) throw error
+      notify(`“${entry.title}” excluído.`)
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusySlug('') }
+  }
+
+  return (
+    <div>
+      <div className="manager-tools">
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar artigo..." />
+        <select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
+          <option value="">Todas as seções</option>
+          {categories.map((c) => <option key={c.slug} value={c.slug}>{categoryTitle(c)}</option>)}
+        </select>
+        <select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value)}>
+          <option value="">Todos os tipos</option>
+          {types.map((t) => <option key={t} value={t}>{typeLabel(t)}</option>)}
+        </select>
+        <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="">Publicados e rascunhos</option>
+          <option value="published">Só publicados</option>
+          <option value="draft">Só rascunhos</option>
+        </select>
+        <Link className="gold-button" to="/admin/studio">+ Novo registro</Link>
+      </div>
+      <p className="muted-note">{filtered.length} de {entries.length} artigos</p>
+      <div className="admin-list">
+        {filtered.map((entry) => {
+          const cover = entryCover(entry)
+          return (
+            <div className="admin-row article-row" key={entry.id ?? entry.slug}>
+              {cover ? <img src={cover} alt="" className="article-row-thumb" /> : <span className="article-row-thumb placeholder">✦</span>}
+              <span className="article-row-main">
+                <strong>{entry.title}</strong>
+                <small>{typeLabel(inferType(entry))} · {categoryTitle(categories.find((c) => c.slug === entry.category_slug) ?? { title: entry.category_slug, slug: entry.category_slug, group: '', description: '', sort_order: 0 })} · /{entry.slug} · {formatDate(entry.updated_at)}</small>
+              </span>
+              <span className={entry.status === 'published' ? 'status-badge published' : 'status-badge draft'}>{entry.status === 'published' ? 'Publicado' : 'Rascunho'}</span>
+              <div className="admin-row-actions">
+                <Link to={`/admin/studio?edit=${entry.slug}`}>Editar</Link>
+                <button type="button" disabled={busySlug === entry.slug} onClick={() => void toggleStatus(entry)}>{entry.status === 'published' ? 'Despublicar' : 'Publicar'}</button>
+                <button type="button" disabled={busySlug === entry.slug} onClick={() => void duplicate(entry)}>Duplicar</button>
+                {entry.status === 'published' && <Link to={`/entry/${entry.slug}`}>Ver</Link>}
+                <button type="button" className="danger" disabled={busySlug === entry.slug} onClick={() => void remove(entry)}>Excluir</button>
+              </div>
+            </div>
+          )
+        })}
+        {!filtered.length && <div className="empty-wiki"><p>Nenhum artigo encontrado. Crie o primeiro em “+ Novo registro”.</p></div>}
+      </div>
+    </div>
+  )
+}
+
+function CategoriesManager({ categories, refresh, notify, fail }: {
+  categories: WikiCategory[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
+}) {
+  const [form, setForm] = useState<WikiCategory>({ title: '', slug: '', group: 'Mundo', description: '', sort_order: 999 })
+  const [busy, setBusy] = useState(false)
+  const groups = groupCategories(categories)
+  const groupNames = [...new Set([...groups.map((g) => g.title), 'Mundo', 'Itens', 'Outras informações'])]
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const payload = { ...form, title: form.title.trim(), slug: form.slug || slugify(form.title) }
+      if (!payload.title || !payload.slug) throw new Error('Preencha o título da categoria.')
+      const client = requireSupabase()
+      const { error } = form.id
+        ? await client.from('wiki_categories').update(payload).eq('id', form.id)
+        : await client.from('wiki_categories').insert(payload)
+      if (error) throw error
+      notify(`Categoria “${payload.title}” salva. Ela já aparece no menu e na Enciclopédia.`)
+      setForm({ title: '', slug: '', group: 'Mundo', description: '', sort_order: 999 })
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+  const remove = async (category: WikiCategory) => {
+    if (!window.confirm(`Excluir a categoria “${categoryTitle(category)}”? Artigos dentro dela podem impedir a exclusão.`)) return
+    try {
+      const { error } = await requireSupabase().from('wiki_categories').delete().eq('slug', category.slug)
+      if (error) throw error
+      notify(`Categoria “${categoryTitle(category)}” excluída.`)
+      await refresh()
+    } catch (err) { fail(err) }
+  }
+  const move = async (category: WikiCategory, dir: -1 | 1) => {
+    const siblings = categories.filter((c) => groupLabel(c.group) === groupLabel(category.group)).sort((a, b) => a.sort_order - b.sort_order)
+    const index = siblings.findIndex((c) => c.slug === category.slug)
+    const other = siblings[index + dir]
+    if (!other) return
+    try {
+      const client = requireSupabase()
+      const first = await client.from('wiki_categories').update({ sort_order: other.sort_order }).eq('slug', category.slug)
+      if (first.error) throw first.error
+      const second = await client.from('wiki_categories').update({ sort_order: category.sort_order }).eq('slug', other.slug)
+      if (second.error) throw second.error
+      await refresh()
+    } catch (err) { fail(err) }
+  }
+
+  return (
+    <div className="admin-editor single-editor">
+      <form className="admin-form" onSubmit={submit}>
+        <h2>{form.id ? 'Editar categoria' : 'Nova categoria'}</h2>
+        <p className="form-help">Categoria nova aparece automaticamente na lateral, na Enciclopédia e na home — sem mexer em código.</p>
+        <label>Título<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
+        <label>Slug<input value={form.slug} onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })} placeholder="Gerado automaticamente" /></label>
+        <label>Grupo<input value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} list="category-groups" placeholder="Mundo, Itens, Outras informações ou um grupo novo" />
+          <datalist id="category-groups">{groupNames.map((g) => <option key={g} value={g} />)}</datalist>
+        </label>
+        <label>Ordem<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
+        <label>Descrição<textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+        <div className="form-actions">
+          <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar categoria'}</button>
+          {form.id && <button type="button" className="mini-button" onClick={() => setForm({ title: '', slug: '', group: 'Mundo', description: '', sort_order: 999 })}>Cancelar edição</button>}
+        </div>
+      </form>
+      <div className="admin-list">
+        {groups.map((group) => (
+          <div key={group.slug}>
+            <h3 className="manager-group-title">{group.title}</h3>
+            {group.categories.map((category) => (
+              <div className="admin-row" key={category.slug}>
+                <span><strong>{categoryTitle(category)}</strong><small>/{category.slug} · ordem {category.sort_order}{category.description ? ` · ${category.description}` : ''}</small></span>
+                <div className="admin-row-actions">
+                  <button type="button" title="Subir" onClick={() => void move(category, -1)}>↑</button>
+                  <button type="button" title="Descer" onClick={() => void move(category, 1)}>↓</button>
+                  <button type="button" onClick={() => setForm({ ...category, group: groupLabel(category.group) })}>Editar</button>
+                  <button type="button" className="danger" onClick={() => void remove(category)}>Excluir</button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function MediaManager({ media, refresh, notify, fail }: {
+  media: WikiMedia[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [folder, setFolder] = useState('wiki')
+  const [query, setQuery] = useState('')
+  const upload = async (files: FileList) => {
+    setBusy(true)
+    try {
+      for (const file of [...files]) await uploadWikiImage(file, folder || 'wiki')
+      notify(`${files.length} imagem(ns) enviada(s) para a galeria.`)
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+  const copy = async (url: string) => {
+    try { await navigator.clipboard.writeText(url); notify('URL copiada.') }
+    catch { window.prompt('Copie a URL da imagem:', url) }
+  }
+  const remove = async (item: WikiMedia) => {
+    if (!window.confirm(`Excluir “${item.name}” da galeria e do armazenamento? Artigos que usam essa imagem vão ficar sem ela.`)) return
+    try {
+      const client = requireSupabase()
+      const path = storagePathFromUrl(item.url)
+      if (path) {
+        const { error: storageError } = await client.storage.from('wiki-media').remove([path])
+        if (storageError) throw storageError
+      }
+      const { error } = await client.from('wiki_media').delete().eq('id', item.id)
+      if (error) throw error
+      notify(`“${item.name}” excluída.`)
+      await refresh()
+    } catch (err) { fail(err) }
+  }
+  const filtered = media.filter((item) => !query.trim() || item.name.toLowerCase().includes(query.toLowerCase()) || item.folder.toLowerCase().includes(query.toLowerCase()))
+  return (
+    <div>
+      <div className="manager-tools">
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar na galeria..." />
+        <input value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="Pasta (ex.: npcs, mobs)" aria-label="Pasta de destino" />
+        <label className="gold-button upload-label">
+          {busy ? 'Enviando…' : 'Enviar imagens'}
+          <input type="file" accept="image/*" multiple hidden disabled={busy} onChange={(e) => { if (e.target.files?.length) void upload(e.target.files); e.target.value = '' }} />
+        </label>
+      </div>
+      <p className="muted-note">{filtered.length} de {media.length} imagens · bucket público wiki-media (até 50 MB por imagem)</p>
+      <div className="media-grid">
+        {filtered.map((item) => (
+          <figure className="media-item" key={item.id ?? item.url}>
+            <img src={item.url} alt={item.alt_text || item.name} loading="lazy" />
+            <figcaption>
+              <strong>{item.name}</strong>
+              <small>{item.folder} · {formatDate(item.created_at)}</small>
+              <div className="admin-row-actions">
+                <button type="button" onClick={() => void copy(item.url)}>Copiar URL</button>
+                <a href={item.url} target="_blank" rel="noreferrer">Abrir</a>
+                <button type="button" className="danger" onClick={() => void remove(item)}>Excluir</button>
+              </div>
+            </figcaption>
+          </figure>
+        ))}
+        {!filtered.length && <div className="empty-wiki"><p>Nenhuma imagem na galeria ainda. Envie a primeira acima.</p></div>}
+      </div>
+    </div>
+  )
+}
+
+type CoreKindUi = 'location' | 'rarity' | 'tag' | 'element' | 'faction' | 'custom'
+const CORE_KINDS: { value: CoreKindUi; label: string }[] = [
+  { value: 'rarity', label: 'Raridade' },
+  { value: 'location', label: 'Localização' },
+  { value: 'tag', label: 'Tag' },
+  { value: 'element', label: 'Elemento' },
+  { value: 'faction', label: 'Facção' },
+  { value: 'custom', label: 'Outro (custom)' },
+]
+function coreKindUi(option: CoreOption): CoreKindUi {
+  if (option.kind === 'custom' && option.slug.startsWith('element-')) return 'element'
+  if (option.kind === 'custom' && option.slug.startsWith('faction-')) return 'faction'
+  return option.kind
+}
+function coreKindLabel(option: CoreOption) {
+  return CORE_KINDS.find((k) => k.value === coreKindUi(option))?.label ?? option.kind
+}
+
+function CoreManager({ coreOptions, refresh, notify, fail }: {
+  coreOptions: CoreOption[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
+}) {
+  const [form, setForm] = useState<{ id?: string; kindUi: CoreKindUi; name: string; active: boolean; sort_order: number }>({
+    kindUi: 'rarity', name: '', active: true, sort_order: 999,
+  })
+  const [busy, setBusy] = useState(false)
+  const submit = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const isPrefixed = form.kindUi === 'element' || form.kindUi === 'faction'
+      const kind: CoreOption['kind'] = isPrefixed ? 'custom' : (form.kindUi as CoreOption['kind'])
+      const slug = isPrefixed ? `${form.kindUi}-${slugify(form.name)}` : slugify(form.name)
+      const payload = { kind, name: form.name.trim(), slug, active: form.active, sort_order: form.sort_order }
+      if (!payload.name) throw new Error('Preencha o nome.')
+      const client = requireSupabase()
+      const { error } = form.id
+        ? await client.from('wiki_core_options').update(payload).eq('id', form.id)
+        : await client.from('wiki_core_options').insert(payload)
+      if (error) throw error
+      notify(`Dado Core “${payload.name}” salvo.`)
+      setForm({ kindUi: form.kindUi, name: '', active: true, sort_order: 999 })
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+  const remove = async (option: CoreOption) => {
+    if (!window.confirm(`Excluir “${option.name}” dos Dados Core?`)) return
+    try {
+      const { error } = await requireSupabase().from('wiki_core_options').delete().eq('id', option.id)
+      if (error) throw error
+      notify(`“${option.name}” excluído.`)
+      await refresh()
+    } catch (err) { fail(err) }
+  }
+  return (
+    <div className="admin-editor single-editor">
+      <form className="admin-form" onSubmit={submit}>
+        <h2>{form.id ? 'Editar dado Core' : 'Novo dado Core'}</h2>
+        <p className="form-help">Raridades, elementos, facções, tags e localizações alimentam os seletores do Studio.</p>
+        <label>Tipo
+          <select value={form.kindUi} onChange={(e) => setForm({ ...form, kindUi: e.target.value as CoreKindUi })}>
+            {CORE_KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
+          </select>
+        </label>
+        <label>Nome<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ex.: Lendário, Fogo, Mogrown" required /></label>
+        <label>Ordem<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
+        <label className="checkbox-field"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Ativo (aparece nos seletores)</label>
+        <div className="form-actions">
+          <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar dado Core'}</button>
+          {form.id && <button type="button" className="mini-button" onClick={() => setForm({ kindUi: 'rarity', name: '', active: true, sort_order: 999 })}>Cancelar edição</button>}
+        </div>
+      </form>
+      <div className="admin-list">
+        {CORE_KINDS.map((kind) => {
+          const items = coreOptions.filter((o) => coreKindUi(o) === kind.value)
+          if (!items.length) return null
+          return (
+            <div key={kind.value}>
+              <h3 className="manager-group-title">{kind.label}</h3>
+              {items.map((option) => (
+                <div className="admin-row" key={option.id ?? `${option.kind}-${option.slug}`}>
+                  <span><strong>{option.name}</strong><small>{coreKindLabel(option)} · /{option.slug} · {option.active ? 'ativo' : 'inativo'}</small></span>
+                  <div className="admin-row-actions">
+                    <button type="button" onClick={() => setForm({ id: option.id, kindUi: coreKindUi(option), name: option.name, active: option.active, sort_order: option.sort_order })}>Editar</button>
+                    <button type="button" className="danger" onClick={() => void remove(option)}>Excluir</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )
+        })}
+        {!coreOptions.length && <div className="empty-wiki"><p>Nenhum dado Core ainda.</p></div>}
+      </div>
+    </div>
+  )
+}
+
+function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
+  data: PublicData; allEntries: WikiEntry[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
+}) {
+  const [settings, setSettings] = useState({
+    site_title: data.settings?.site_title ?? 'AOL Wiki',
+    site_description: data.settings?.site_description ?? '',
+    logo_url: data.settings?.logo_url ?? '',
+    accent_color: data.settings?.accent_color ?? '#9a6a24',
+  })
+  const [texts, setTexts] = useState<SiteTexts>({ ...data.texts })
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    setSettings({
+      site_title: data.settings?.site_title ?? 'AOL Wiki',
+      site_description: data.settings?.site_description ?? '',
+      logo_url: data.settings?.logo_url ?? '',
+      accent_color: data.settings?.accent_color ?? '#9a6a24',
+    })
+    setTexts({ ...data.texts })
+  }, [data.settings, data.texts])
+
+  const saveSettings = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const { error } = await requireSupabase().from('wiki_settings').upsert({
+        id: 'main', site_title: settings.site_title, site_description: settings.site_description,
+        logo_url: settings.logo_url || null, accent_color: settings.accent_color,
+      }, { onConflict: 'id' })
+      if (error) throw error
+      notify('Aparência salva e aplicada no site.')
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+
+  const saveTexts = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      // Textos da home/menu/rodapé vivem num registro especial publicado e oculto das listagens,
+      // para não exigir migração de banco.
+      const existing = allEntries.find((e) => e.slug === SITE_TEXTS_SLUG)
+      const categorySlug = existing?.category_slug ?? data.categories[0]?.slug
+      if (!categorySlug) throw new Error('Crie ao menos uma categoria antes de salvar os textos do site.')
+      const payload = {
+        title: 'Textos do site (registro especial)', slug: SITE_TEXTS_SLUG, category_slug: categorySlug,
+        summary: '', content: '', status: 'published' as const,
+        metadata: { type: 'pagina' as const, siteTexts: texts }, cover_image_url: null,
+      }
+      const client = requireSupabase()
+      const { error } = existing?.id
+        ? await client.from('wiki_entries').update(payload).eq('id', existing.id)
+        : await client.from('wiki_entries').insert(payload)
+      if (error) throw error
+      notify('Textos do site salvos e aplicados.')
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+
+  const textField = (label: string, key: keyof SiteTexts, placeholder?: string) => (
+    <label>{label}<input value={texts[key] ?? ''} onChange={(e) => setTexts({ ...texts, [key]: e.target.value })} placeholder={placeholder} /></label>
+  )
+
+  return (
+    <div className="appearance-grid">
+      <form className="admin-form" onSubmit={saveSettings}>
+        <h2>Identidade da Wiki</h2>
+        <label>Título do site<input value={settings.site_title} onChange={(e) => setSettings({ ...settings, site_title: e.target.value })} /></label>
+        <label>Descrição<textarea rows={2} value={settings.site_description} onChange={(e) => setSettings({ ...settings, site_description: e.target.value })} /></label>
+        <ImageField label="Logo" value={settings.logo_url} onChange={(url) => setSettings({ ...settings, logo_url: url })} folder="branding" />
+        <label>Cor de destaque
+          <span className="color-row">
+            <input type="color" value={settings.accent_color} onChange={(e) => setSettings({ ...settings, accent_color: e.target.value })} />
+            <input value={settings.accent_color} onChange={(e) => setSettings({ ...settings, accent_color: e.target.value })} />
+          </span>
+        </label>
+        <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar aparência'}</button>
+      </form>
+      <form className="admin-form" onSubmit={saveTexts}>
+        <h2>Textos da home, menu e rodapé</h2>
+        {textField('Home: texto pequeno acima do título', 'heroEyebrow', 'A ENCICLOPÉDIA OFICIAL')}
+        {textField('Home: título principal', 'heroTitle', 'Adventure of Liberty Wiki.')}
+        {textField('Home: subtítulo', 'heroSubtitle', 'O arquivo vivo do mundo...')}
+        <div className="field-grid">
+          {textField('Botão 1', 'heroButton1', 'Explorar enciclopédia')}
+          {textField('Botão 2', 'heroButton2', 'Ver novidades')}
+        </div>
+        <div className="field-grid">
+          {textField('Menu lateral: título da nota', 'sidebarNoteTitle', 'A AOL WIKI')}
+          {textField('Menu lateral: nota', 'sidebarNote', 'O arquivo vivo...')}
+        </div>
+        {textField('Home: título do bloco Novidades', 'homeNewsTitle')}
+        {textField('Home: texto do bloco Novidades', 'homeNewsText')}
+        <div className="field-grid">
+          {textField('Rodapé: esquerda', 'footerLeft')}
+          {textField('Rodapé: direita', 'footerRight')}
+        </div>
+        <div className="field-grid">
+          {textField('Link do site oficial: rótulo', 'mainSiteLabel', 'Site Oficial')}
+          {textField('Link do site oficial: URL', 'mainSiteUrl', 'https://adventureofliberty.com/')}
+        </div>
+        <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar textos'}</button>
+      </form>
+    </div>
+  )
+}
+
+const PERMISSION_LABELS: { key: keyof WikiPermissions; label: string }[] = [
+  { key: 'articles', label: 'Artigos (criar/editar/publicar)' },
+  { key: 'categories', label: 'Categorias' },
+  { key: 'media', label: 'Mídia' },
+  { key: 'core', label: 'Dados Core' },
+  { key: 'appearance', label: 'Aparência e Textos' },
+  { key: 'team', label: 'Equipe / Acessos' },
+]
+
+function TeamManager({ notify, fail }: { notify: (m: string) => void; fail: (e: unknown) => void }) {
+  const [profiles, setProfiles] = useState<TeamProfile[]>([])
+  const [loadError, setLoadError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [form, setForm] = useState({ username: '', password: '', role_name: 'moderador' })
+  const [formPermissions, setFormPermissions] = useState<WikiPermissions>({
+    articles: true, categories: false, media: true, core: false, appearance: false, team: false,
+  })
+  const [editing, setEditing] = useState<TeamProfile | null>(null)
+  const [editPermissions, setEditPermissions] = useState<WikiPermissions>({
+    articles: false, categories: false, media: false, core: false, appearance: false, team: false,
+  })
+
+  const loadProfiles = useCallback(async () => {
+    try {
+      const { data, error } = await requireSupabase().from('wiki_team_profiles').select('*').order('username')
+      if (error) throw error
+      setProfiles((data ?? []) as TeamProfile[])
+      setLoadError('')
+    } catch (err) {
+      setLoadError(`Não foi possível listar os acessos: ${errorMessage(err)}. Se for permissão (RLS), a política de leitura de wiki_team_profiles precisa liberar admins.`)
+    }
+  }, [])
+  useEffect(() => { void loadProfiles() }, [loadProfiles])
+
+  const createAccess = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const { error } = await requireSupabase().functions.invoke('create-wiki-user', {
+        body: {
+          username: form.username.trim(), password: form.password, role_name: form.role_name,
+          permissions: permissionsToProfile(formPermissions),
+        },
+      })
+      if (error) throw error
+      notify(`Acesso “${form.username.trim()}” criado. A pessoa entra em /admin com esse login e senha.`)
+      setForm({ username: '', password: '', role_name: 'moderador' })
+      await loadProfiles()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+
+  const startEdit = (profile: TeamProfile) => {
+    setEditing({ ...profile })
+    setEditPermissions(permissionsFromProfile(profile.permissions))
+  }
+  const saveEdit = async () => {
+    if (!editing) return
+    setBusy(true)
+    try {
+      const { error } = await requireSupabase().from('wiki_team_profiles').update({
+        role_name: editing.role_name, active: editing.active, permissions: permissionsToProfile(editPermissions),
+      }).eq('user_id', editing.user_id)
+      if (error) throw error
+      notify(`Acesso “${editing.username}” atualizado.`)
+      setEditing(null)
+      await loadProfiles()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+  const removeProfile = async (profile: TeamProfile) => {
+    if (!window.confirm(`Remover o acesso de “${profile.username}” ao painel? A conta de login continua existindo, mas sem permissões.`)) return
+    try {
+      const { error } = await requireSupabase().from('wiki_team_profiles').delete().eq('user_id', profile.user_id)
+      if (error) throw error
+      notify(`Acesso de “${profile.username}” removido.`)
+      await loadProfiles()
+    } catch (err) { fail(err) }
+  }
+
+  const permissionChecks = (value: WikiPermissions, onChange: (p: WikiPermissions) => void) => (
+    <div className="permission-grid">
+      {PERMISSION_LABELS.map(({ key, label }) => (
+        <label key={key}>
+          <input type="checkbox" checked={value[key]} onChange={(e) => onChange({ ...value, [key]: e.target.checked })} /> {label}
+        </label>
+      ))}
+    </div>
+  )
+
+  return (
+    <div className="admin-editor single-editor">
+      <form className="admin-form" onSubmit={createAccess}>
+        <h2>Criar acesso</h2>
+        <p className="form-help">Crie login, senha, cargo e o que essa pessoa pode editar. Ela entra em /admin com o login criado.</p>
+        <label>Login<input value={form.username} onChange={(e) => setForm({ ...form, username: e.target.value })} required placeholder="Ex.: Ozy" /></label>
+        <label>Senha inicial<input type="password" minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required /></label>
+        <label>Cargo<input value={form.role_name} onChange={(e) => setForm({ ...form, role_name: e.target.value })} placeholder="administrador, moderador, editor..." required /></label>
+        <span className="image-field-label">Permissões</span>
+        {permissionChecks(formPermissions, setFormPermissions)}
+        <button className="gold-button" disabled={busy}>{busy ? 'Criando…' : 'Criar acesso'}</button>
+      </form>
+      <div className="admin-list">
+        <h3 className="manager-group-title">Acessos existentes</h3>
+        {loadError && <div className="admin-message error">{loadError}</div>}
+        {profiles.map((profile) => (
+          <div className="admin-row" key={profile.user_id}>
+            <span>
+              <strong>{profile.username}</strong>
+              <small>{profile.role_name} · {profile.active ? 'ativo' : 'inativo'} · {PERMISSION_LABELS.filter(({ key }) => permissionsFromProfile(profile.permissions)[key]).map(({ label }) => label.split(' ')[0]).join(', ') || 'sem permissões'}</small>
+            </span>
+            <div className="admin-row-actions">
+              <button type="button" onClick={() => startEdit(profile)}>Editar</button>
+              <button type="button" className="danger" onClick={() => void removeProfile(profile)}>Excluir</button>
+            </div>
+          </div>
+        ))}
+        {!profiles.length && !loadError && <div className="empty-wiki"><p>Nenhum perfil de equipe listado.</p></div>}
+        {editing && (
+          <div className="admin-form">
+            <h2>Editar acesso: {editing.username}</h2>
+            <label>Cargo<input value={editing.role_name} onChange={(e) => setEditing({ ...editing, role_name: e.target.value })} /></label>
+            <label className="checkbox-field"><input type="checkbox" checked={editing.active} onChange={(e) => setEditing({ ...editing, active: e.target.checked })} /> Acesso ativo</label>
+            <span className="image-field-label">Permissões</span>
+            {permissionChecks(editPermissions, setEditPermissions)}
+            <div className="form-actions">
+              <button type="button" className="gold-button" disabled={busy} onClick={() => void saveEdit()}>Salvar acesso</button>
+              <button type="button" className="mini-button" onClick={() => setEditing(null)}>Cancelar</button>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

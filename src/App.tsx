@@ -1,141 +1,157 @@
-import { FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
-import { Link, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useState } from 'react'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import { supabase } from './lib/supabase'
-
-type EntryVariation = { label: string; image: string }; type EntryMetadata = { images?: string[]; location?: string; price?: string; sellback?: string; rarity?: string; tags?: string; gender?: string; variations?: EntryVariation[] }
-type WikiEntry = { id?: string; title: string; slug: string; category_slug: string; summary: string; content: string; status: 'draft' | 'published'; metadata?: EntryMetadata; cover_image_url?: string | null; updated_at?: string }
-type WikiCategory = { id?: string; title: string; slug: string; group: string; description: string; sort_order: number }
-type TaxonomyGroup = { title: string; slug: string; items: string[] }; type CoreOption = { id?: string; kind: 'location' | 'rarity' | 'tag' | 'custom'; name: string; slug: string; active: boolean; sort_order: number }; type WikiPermissions = { categories?: boolean; wiki?: boolean; core?: boolean; team?: boolean }
-
-const taxonomy: TaxonomyGroup[] = [
-  { title: 'Mundo', slug: 'world', items: ['Eventos', 'Facções', 'Menu do Jogo', 'Localizações', 'Monstros', 'NPCs', 'Missões', 'A História', 'Lojas', 'Lojas de Cabelo', 'Lojas de Fusão'] },
-  { title: 'Itens', slug: 'items', items: ['Armaduras', 'Capas e Costas', 'Classes', 'Elmos e Capuzes', 'Drops', 'Itens Diversos', 'Itens de Consumo', 'Colares', 'Armas', 'Machados', 'Arcos', 'Adagas', 'Manoplas', 'Armas de Fogo', 'Pistolas', 'Maças', 'Rifles', 'Cajados', 'Espadas'] },
-  { title: 'Outras informações', slug: 'other-info', items: ['Abreviações e Siglas', 'FAQ da AOL', 'Cores da Equipe AOL', 'Pacotes Bônus', 'Fundos da Página do Personagem', 'Insígnias da Página do Personagem', 'Títulos da Página do Personagem', 'Crônica de Lançamentos', 'Comandos e Chat Pronto', 'Itens Excluídos', 'Pontos de EXP, Classe e Reputação', 'Amizades', 'Glossário', 'Chave', 'PTR', 'PvP'] },
-]
-const legacySlugs = [
-  ['events', 'factions', 'game-menu', 'locations', 'monsters', 'npcs', 'quests', 'the-story', 'shops', 'hair-shops', 'merge-shops'],
-  ['armors', 'capes-back-items', 'classes', 'helmets-hoods', 'floor-items', 'misc-items', 'use-items', 'necklaces', 'weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'rifles', 'staffs', 'swords'],
-  ['abbreviations-acronyms', 'aqw-faq', 'aqw-staff-colors', 'bonus-packages', 'character-page-backgrounds', 'character-page-badges', 'character-page-titles', 'chronicle-of-releases', 'commands-canned-chat', 'excluded-item-of-digital-awesomeness-items', 'exp-class-points-rep', 'friendships', 'glossary', 'key', 'ptr', 'pvp'],
-]
-const flatCategories: WikiCategory[] = taxonomy.flatMap((group, groupIndex) => group.items.map((title, itemIndex) => ({ title, slug: slugify(title), group: group.title, description: '', sort_order: groupIndex * 100 + itemIndex })))
-const USERNAME_EMAIL = 'cristianofarias@gmail.com'
-
-function slugify(value: string) { return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '') }
-function categoryPath(category: WikiCategory) { return `/category/${category.slug}` }
-function groupLabel(group: string) { return group === 'World' ? 'Mundo' : group === 'Items' ? 'Itens' : group === 'Other Info' ? 'Outras informações' : group }
-const localizedCategoryTitles: Record<string, string> = { 'events': 'Eventos', 'factions': 'Facções', 'game-menu': 'Menu do Jogo', 'locations': 'Localizações', 'monsters': 'Monstros', 'npcs': 'NPCs', 'quests': 'Missões', 'the-story': 'A História', 'shops': 'Lojas', 'hair-shops': 'Lojas de Cabelo', 'merge-shops': 'Lojas de Fusão', 'armors': 'Armaduras', 'capes-back-items': 'Capas e Costas', 'classes': 'Classes', 'helmets-hoods': 'Elmos e Capuzes', 'floor-items': 'Drops', 'misc-items': 'Itens Diversos', 'use-items': 'Itens de Consumo', 'necklaces': 'Colares', 'weapons': 'Armas', 'axes': 'Machados', 'bows': 'Arcos', 'daggers': 'Adagas', 'gauntlets': 'Manoplas', 'guns': 'Armas de Fogo', 'handguns': 'Pistolas', 'maces': 'Maças', 'rifles': 'Rifles', 'staffs': 'Cajados', 'swords': 'Espadas' }
-function categoryTitle(category: WikiCategory) { return localizedCategoryTitles[category.slug] ?? category.title }
-function categoryForItem(categories: WikiCategory[], groupIndex: number, itemIndex: number, title: string) { const legacySlug = legacySlugs[groupIndex]?.[itemIndex]; return categories.find((category) => category.slug === legacySlug) ?? categories.find((category) => category.slug === slugify(title)) ?? { title, slug: legacySlug ?? slugify(title), group: taxonomy[groupIndex]?.title ?? 'Wiki', description: '', sort_order: 999 } }
-function getCategory(slug: string) { return flatCategories.find((category) => category.slug === slug) ?? { title: slug.replace(/-/g, ' '), slug, group: 'Wiki', description: '', sort_order: 999 } }
-function parseImages(metadata?: EntryMetadata, cover?: string | null) { return (metadata?.images?.length ? metadata.images : cover ? [cover] : []).filter(Boolean) }
+import { Admin, SITE_TEXTS_SLUG, WikiLogin } from './wiki/Admin'
+import { errorMessage } from './wiki/data'
+import {
+  CategoryPage, CookieBanner, Encyclopedia, EntryPage, Home, Layout, Releases, type PublicData,
+} from './wiki/Public'
+import {
+  ALL_PERMISSIONS, NO_PERMISSIONS, permissionsFromProfile,
+  type SiteTexts, type WikiCategory, type WikiEntry, type WikiPermissions, type WikiSettings,
+} from './wiki/types'
+import { flatCategories } from './wiki/utils'
 
 function useWikiData() {
-  const [categories, setCategories] = useState<WikiCategory[]>(flatCategories); const [entries, setEntries] = useState<WikiEntry[]>([]); const [coreOptions, setCoreOptions] = useState<CoreOption[]>([]); const [loading, setLoading] = useState(Boolean(supabase)); const [error, setError] = useState('')
-  const load = async () => { if (!supabase) { setLoading(false); return }; setError(''); try { const [categoryResult, entryResult, coreResult] = await Promise.all([supabase.from('wiki_categories').select('id,title,slug,group,description,sort_order').order('sort_order'), supabase.from('wiki_entries').select('id,title,slug,category_slug,summary,content,status,metadata,cover_image_url,updated_at').eq('status', 'published').order('updated_at', { ascending: false }), supabase.from('wiki_core_options').select('id,kind,name,slug,active,sort_order').eq('active', true).order('sort_order')]); if (categoryResult.error) throw categoryResult.error; if (entryResult.error) throw entryResult.error; if (coreResult.error) throw coreResult.error; if (categoryResult.data?.length) setCategories(categoryResult.data as WikiCategory[]); if (entryResult.data) setEntries(entryResult.data as WikiEntry[]); if (coreResult.data) setCoreOptions(coreResult.data as CoreOption[]) } catch (loadError) { setError(loadError instanceof Error ? loadError.message : 'Não foi possível carregar os dados da wiki.') } finally { setLoading(false) } }
-  useEffect(() => { void load() }, [])
-  const saveCategory = async (category: WikiCategory) => { setCategories((current) => [...current.filter((item) => item.slug !== category.slug), category].sort((a, b) => a.sort_order - b.sort_order)); if (supabase) await supabase.from('wiki_categories').upsert(category, { onConflict: 'slug' }) }
-  const deleteCategory = async (slug: string) => { setCategories((current) => current.filter((item) => item.slug !== slug)); if (supabase) await supabase.from('wiki_categories').delete().eq('slug', slug) }
-  const saveEntry = async (entry: WikiEntry) => { setEntries((current) => [...current.filter((item) => item.slug !== entry.slug), entry]); if (supabase) await supabase.from('wiki_entries').upsert({ ...entry, metadata: entry.metadata ?? {} }, { onConflict: 'slug' }) }
-  const saveDraft = async (entry: WikiEntry) => { if (supabase) { const { error: draftError } = await supabase.from('wiki_entries').upsert({ ...entry, status: 'draft', metadata: entry.metadata ?? {} }, { onConflict: 'slug' }); if (draftError) throw draftError } }
-  const deleteEntry = async (slug: string) => { setEntries((current) => current.filter((item) => item.slug !== slug)); if (supabase) await supabase.from('wiki_entries').delete().eq('slug', slug) }
-  const saveCoreOption = async (option: CoreOption) => { setCoreOptions((current) => [...current.filter((item) => item.slug !== option.slug || item.kind !== option.kind), option].sort((a, b) => a.sort_order - b.sort_order)); if (supabase) await supabase.from('wiki_core_options').upsert(option, { onConflict: 'kind,slug' }) }
-  const deleteCoreOption = async (option: CoreOption) => { setCoreOptions((current) => current.filter((item) => item.id !== option.id)); if (supabase && option.id) await supabase.from('wiki_core_options').delete().eq('id', option.id) }
-  return { categories, entries, coreOptions, loading, error, saveCategory, deleteCategory, saveEntry, saveDraft, deleteEntry, saveCoreOption, deleteCoreOption }
-}
-function ScrollTop() { const location = useLocation(); useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [location.pathname]); return null }
+  const [categories, setCategories] = useState<WikiCategory[]>(flatCategories)
+  const [entries, setEntries] = useState<WikiEntry[]>([])
+  const [settings, setSettings] = useState<WikiSettings | null>(null)
+  const [texts, setTexts] = useState<SiteTexts>({})
+  const [loading, setLoading] = useState(Boolean(supabase))
+  const [error, setError] = useState('')
 
-function Header({ entries }: { entries: WikiEntry[] }) { const [searchOpen, setSearchOpen] = useState(false); const [query, setQuery] = useState(''); const navigate = useNavigate(); const results = entries.filter((entry) => entry.title.toLowerCase().includes(query.toLowerCase())).slice(0, 7); const go = (event: FormEvent) => { event.preventDefault(); const match = results[0]; if (match) navigate(`/entry/${match.slug}`); else if (query.trim()) navigate(`/category/${slugify(query)}`); setSearchOpen(false) }; return <header className="wiki-header"><div className="header-inner"><Link to="/" className="wiki-brand"><img src="/assets/aol-logo.png" alt="Adventure of Liberty" /></Link><nav className="top-nav"><NavLink to="/">Início</NavLink><NavLink to="/encyclopedia">Enciclopédia</NavLink><a href="https://adventureofliberty.vercel.app/" target="_blank" rel="noreferrer">Site Oficial ↗</a></nav><div className="header-tools"><button className="search-trigger" onClick={() => setSearchOpen((open) => !open)} aria-expanded={searchOpen}>Buscar <span>⌄</span></button></div></div>{searchOpen && <div className="search-panel"><form onSubmit={go}><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar na AOL Wiki..." /><button>Buscar</button></form>{query && <div className="search-results">{results.length ? results.map((entry) => <button key={entry.slug} onClick={() => { navigate(`/entry/${entry.slug}`); setSearchOpen(false) }}>{entry.title}<small>{getCategory(entry.category_slug).title}</small></button>) : <span>Nenhum artigo publicado ainda.</span>}</div>}</div>}</header> }
-const COOKIE_CONSENT_KEY = 'aolwiki-cookie-consent'
-type CookieChoice = 'all' | 'necessary' | 'rejected'
-function CookieBanner() {
-  const [visible, setVisible] = useState(false)
-  useEffect(() => { setVisible(window.localStorage.getItem(COOKIE_CONSENT_KEY) === null) }, [])
-  const choose = (choice: CookieChoice) => { window.localStorage.setItem(COOKIE_CONSENT_KEY, choice); setVisible(false) }
-  if (!visible) return null
-  return <aside className="cookie-banner" role="dialog" aria-label="Preferências de cookies"><div><span className="eyebrow">SUA PRIVACIDADE</span><h2>Cookies e tecnologias semelhantes</h2><p>Usamos cookies essenciais para manter a AOL Wiki funcionando e, somente com sua autorização, tecnologias opcionais para entender o uso do site e melhorar sua experiência. Você pode aceitar todos, permitir apenas os necessários ou recusar os não essenciais. Sua escolha fica salva neste navegador.</p></div><div className="cookie-actions"><button type="button" className="cookie-secondary" onClick={() => choose('rejected')}>Recusar não essenciais</button><button type="button" className="cookie-secondary" onClick={() => choose('necessary')}>Somente necessários</button><button type="button" className="gold-button" onClick={() => choose('all')}>Aceitar todos</button></div></aside> }
-function WikiSidebar({ categories }: { categories: WikiCategory[] }) { return <aside className="wiki-sidebar"><Link className="sidebar-home" to="/"><span className="home-glyph">⌂</span><span>Início da Wiki</span></Link><div className="sidebar-menu">{taxonomy.map((group, groupIndex) => <details key={group.slug}><summary>{group.title}<span>⌄</span></summary><div>{group.items.map((item, itemIndex) => { const category = categoryForItem(categories, groupIndex, itemIndex, item); return <Link key={item} to={categoryPath(category)}>{item}</Link> })}</div></details>)}</div><div className="sidebar-note"><span>A AOL WIKI</span><p>O arquivo vivo do universo de Adventure of Liberty.</p></div></aside> }
-function Layout({ children, categories, entries }: { children: ReactNode; categories: WikiCategory[]; entries: WikiEntry[] }) { return <><Header entries={entries} /><div className="wiki-layout"><WikiSidebar categories={categories} /><main className="wiki-main">{children}</main></div><footer className="wiki-footer"><span>© Adventure of Liberty Wiki</span><span>Uma enciclopédia construída pela comunidade.</span></footer></> }
-function EmptyState({ category }: { category?: WikiCategory }) { return <div className="empty-wiki"><div className="empty-glyph">✦</div><h2>{category ? `${category.title} ainda está vazio.` : 'A história começa aqui.'}</h2><p>Esta seção já está criada na AOL Wiki, mas ainda não possui registros. Use o painel administrativo para adicionar o primeiro conteúdo.</p><span className="development-note">Em desenvolvimento.</span></div> }
-function Home({ categories, entries }: { categories: WikiCategory[]; entries: WikiEntry[] }) { const groups = taxonomy.map((group, groupIndex) => ({ ...group, count: categories.filter((category) => category.sort_order >= groupIndex * 100 && category.sort_order < (groupIndex + 1) * 100).length })); return <div className="home-page"><section className="wiki-hero"><div className="hero-wallpaper" /><div className="hero-orbit orbit-one" /><div className="hero-orbit orbit-two" /><div className="hero-copy"><span className="eyebrow">A ENCICLOPÉDIA OFICIAL</span><h1>Adventure of<br /><em>Liberty Wiki.</em></h1><p>O arquivo vivo do mundo, dos itens e das histórias de Adventure of Liberty.</p><div className="hero-actions"><Link to="/encyclopedia" className="gold-button">Explorar enciclopédia</Link><Link to="/new-releases" className="light-button">Ver novidades <span>→</span></Link></div></div><div className="hero-sigil">A<span>✦</span></div></section><section className="home-content"><div className="section-heading"><div><span className="eyebrow">A estrutura do universo</span><h2>Enciclopédia</h2></div><span className="muted-label">{categories.length} seções · {entries.length} artigos</span></div><div className="group-grid">{groups.map((group, index) => <Link to={`/encyclopedia#${group.slug}`} className="group-card" key={group.slug}><span className="group-number">0{index + 1}</span><h3>{group.title}</h3><p>{group.count} categorias prontas para receber conteúdo.</p><span className="group-arrow">↗</span></Link>)}</div><div className="home-columns"><div><span className="eyebrow">Novidades</span><h2>O próximo capítulo começa aqui.</h2><p>Quando a equipe publicar atualizações, elas aparecerão nesta área. A base já está pronta para abrigar lançamentos e notas do mundo.</p><Link to="/new-releases" className="text-link">Ver novidades <span>→</span></Link></div><div className="blueprint-card"><span>ARQUIVO AOL</span><strong>MUNDO<br /><em>EM CONSTRUÇÃO</em></strong><small>Estrutura inicial · 0.1</small></div></div></section></div> }
-function Encyclopedia({ categories }: { categories: WikiCategory[] }) { const banners = ['/assets/aol-encyclopedia-world.jpg', '/assets/aol-encyclopedia-items.jpg', '/assets/aol-encyclopedia-info.jpg']; return <div className="page-content"><div className="page-intro"><span className="eyebrow">ÍNDICE DE REFERÊNCIA</span><h1>Enciclopédia</h1><p>Explore a estrutura de referência do universo AOL. Todas as seções podem ser preenchidas pelo painel administrativo.</p></div><div className="encyclopedia-groups">{taxonomy.map((group, index) => <section id={group.slug} className="encyclopedia-group" key={group.slug}><div className="encyclopedia-banner" style={{ backgroundImage: `url(${banners[index]})` }}><h2>{group.title}</h2></div><div className="category-grid">{group.items.map((item, itemIndex) => { const category = categoryForItem(categories, index, itemIndex, item); return <Link className="category-link" key={item} to={categoryPath(category)}><span>{item}</span><b>→</b></Link> })}</div></section>)}</div></div> }
-function CategoryPage({ categories, entries, loading }: { categories: WikiCategory[]; entries: WikiEntry[]; loading: boolean }) { const { slug = '' } = useParams(); const category = categories.find((item) => item.slug === slug) ?? getCategory(slug); const categoryEntries = entries.filter((entry) => entry.category_slug === slug); return <div className="page-content"><div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>{groupLabel(category.group)}<span>/</span>{category.title}</div><div className="page-intro compact"><span className="eyebrow">{groupLabel(category.group)}</span><h1>{category.title}</h1><p>{category.description || `A seção de ${categoryTitle(category)} da AOL Wiki.`}</p></div>{loading ? <div className="empty-wiki"><p>Carregando registros desta seção…</p></div> : categoryEntries.length ? <div className="entry-list">{categoryEntries.map((entry) => <Link key={entry.slug} to={`/entry/${entry.slug}`}><span><strong>{entry.title}</strong><small>{entry.summary || 'Sem resumo.'}</small></span><b>→</b></Link>)}</div> : <EmptyState category={category} />}</div> }
-function EntryPage({ entries, loading }: { entries: WikiEntry[]; loading: boolean }) {
-  const { slug = '' } = useParams()
-  const entry = entries.find((item) => item.slug === slug)
-  const [activeVariation, setActiveVariation] = useState(0)
-  if (loading) return <div className="page-content"><div className="empty-wiki"><p>Carregando conteúdo…</p></div></div>
-  if (!entry) return <div className="page-content"><div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>Registro</div><EmptyState /></div>
-  const category = getCategory(entry.category_slug)
-  const variations = entry.metadata?.variations ?? []
-  const selectedVariation = variations[activeVariation]
-  const images = parseImages(entry.metadata, entry.cover_image_url)
-  return <div className="page-content"><div className="breadcrumb"><Link to={categoryPath(category)}>← {categoryTitle(category)}</Link></div><article className="wiki-article"><span className="eyebrow">{groupLabel(category.group)}</span><h1>{entry.title}</h1><p className="article-summary">{entry.summary}</p>{variations.length > 0 && <div className="variation-switcher"><small>VARIAÇÕES</small><div>{variations.map((variation, index) => <button className={index === activeVariation ? 'active' : ''} key={`${variation.label}-${index}`} onClick={() => setActiveVariation(index)}>{variation.image && <img src={variation.image} alt="" />}<span>{variation.label}</span></button>)}</div></div>}{selectedVariation?.image ? <div className="article-gallery variation-gallery"><img src={selectedVariation.image} alt={`${entry.title} — ${selectedVariation.label}`} /></div> : images.length > 0 && <div className="article-gallery">{images.map((image, index) => <img key={`${image}-${index}`} src={image} alt={`${entry.title} ${index + 1}`} />)}</div>}<div className="article-info-grid">{entry.metadata?.location && <div><small>Localização</small><strong>{entry.metadata.location}</strong></div>}{entry.metadata?.price && <div><small>Preço</small><strong>{entry.metadata.price}</strong></div>}{entry.metadata?.sellback && <div><small>Venda</small><strong>{entry.metadata.sellback}</strong></div>}{entry.metadata?.rarity && <div><small>Raridade</small><strong>{entry.metadata.rarity}</strong></div>}</div><div className="article-placeholder">{entry.content || 'Este registro ainda não possui conteúdo.'}</div>{entry.metadata?.tags && <p className="article-tags">{entry.metadata.tags.split(',').map((tag) => <span key={tag.trim()}>{tag.trim()}</span>)}</p>}</article></div>
-}
-function Releases({ entries }: { entries: WikiEntry[] }) { const releases = entries.filter((entry) => entry.category_slug === 'new-releases'); return <div className="page-content"><div className="page-intro"><span className="eyebrow">ARQUIVO DE ATUALIZAÇÕES</span><h1>Novidades</h1><p>Atualizações e registros de Adventure of Liberty.</p></div>{releases.length ? <div className="entry-list">{releases.map((entry) => <Link key={entry.slug} to={`/entry/${entry.slug}`}><span><strong>{entry.title}</strong><small>{entry.summary}</small></span><b>→</b></Link>)}</div> : <EmptyState />}</div> }
+  const load = useCallback(async () => {
+    if (!supabase) { setLoading(false); return }
+    setError('')
+    try {
+      const [categoryResult, entryResult, settingsResult] = await Promise.all([
+        supabase.from('wiki_categories').select('id,title,slug,group,description,sort_order').order('sort_order'),
+        supabase.from('wiki_entries').select('*').eq('status', 'published').order('updated_at', { ascending: false }),
+        supabase.from('wiki_settings').select('*').eq('id', 'main').maybeSingle(),
+      ])
+      if (categoryResult.error) throw categoryResult.error
+      if (entryResult.error) throw entryResult.error
+      if (settingsResult.error) throw settingsResult.error
+      if (categoryResult.data?.length) setCategories(categoryResult.data as WikiCategory[])
+      const allPublished = (entryResult.data ?? []) as WikiEntry[]
+      const textsEntry = allPublished.find((e) => e.slug === SITE_TEXTS_SLUG)
+      if (textsEntry?.metadata?.siteTexts) setTexts(textsEntry.metadata.siteTexts)
+      setEntries(allPublished.filter((e) => e.slug !== SITE_TEXTS_SLUG))
+      if (settingsResult.data) setSettings(settingsResult.data as WikiSettings)
+    } catch (loadError) {
+      setError(errorMessage(loadError))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
 
-function WikiLogin() { const [username, setUsername] = useState(''); const [password, setPassword] = useState(''); const [error, setError] = useState(''); const submit = async (event: FormEvent) => { event.preventDefault(); setError(''); if (!supabase) { setError('O Supabase ainda não está configurado neste ambiente.'); return }; const normalizedUsername = username.trim().toLowerCase(); const login = normalizedUsername === 'cristianofarias' ? USERNAME_EMAIL : normalizedUsername.includes('@') ? normalizedUsername : `${normalizedUsername}@aolwiki.local`; const { error: authError } = await supabase.auth.signInWithPassword({ email: login, password }); if (authError) setError('Usuário ou senha inválidos, ou conta ainda não autorizada na AOL Wiki.') }; return <div className="login-page"><div className="admin-form login-card"><span className="eyebrow">AOL WIKI</span><h1>Acesso administrativo</h1><p>Entre para criar e publicar páginas do universo Adventure of Liberty.</p><form onSubmit={submit}><label>Usuário<input value={username} onChange={(event) => setUsername(event.target.value)} required autoComplete="username" placeholder="Digite seu usuário" /></label><label>Senha<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} required autoComplete="current-password" placeholder="Digite sua senha" /></label>{error && <div className="admin-message">{error}</div>}<button className="gold-button">Entrar no painel</button></form></div></div> }
+  useEffect(() => { void load() }, [load])
 
-const blankEntry: WikiEntry = { title: '', slug: '', category_slug: '', summary: '', content: '', status: 'published', metadata: { images: [], location: '', price: '', sellback: '', rarity: '', tags: '', gender: '' } }
-function EntryPreview({ entry, categories }: { entry: WikiEntry; categories: WikiCategory[] }) { const category = categories.find((item) => item.slug === entry.category_slug) ?? getCategory(entry.category_slug); const images = parseImages(entry.metadata, entry.cover_image_url); return <div className="live-preview"><div className="preview-label"><span>PRÉ-VISUALIZAÇÃO AO VIVO</span><i>Atualiza enquanto você digita</i></div><article className="wiki-article preview-article"><span className="eyebrow">{category.group}</span><h1>{entry.title || 'Título do artigo'}</h1><p className="article-summary">{entry.summary || 'O resumo do artigo aparecerá aqui.'}</p>{images.length > 0 && <div className="article-gallery">{images.map((image, index) => <img key={`${image}-${index}`} src={image} alt={`Prévia ${index + 1}`} />)}</div>}<div className="article-info-grid">{[['Localização', entry.metadata?.location], ['Preço', entry.metadata?.price], ['Venda', entry.metadata?.sellback], ['Raridade', entry.metadata?.rarity]].filter(([, value]) => value).map(([label, value]) => <div key={label}><small>{label}</small><strong>{value}</strong></div>)}</div><div className="article-placeholder">{entry.content || 'O conteúdo do artigo aparecerá aqui.'}</div>{entry.metadata?.gender && <p className="article-note"><strong>Variações:</strong> {entry.metadata.gender}</p>}</article></div> }
-function Admin({ categories, entries, coreOptions, saveCategory, deleteCategory, saveEntry, saveDraft, deleteEntry, saveCoreOption, deleteCoreOption, permissions }: ReturnType<typeof useWikiData> & { permissions: WikiPermissions }) {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const studioMode = location.pathname === '/admin/studio'
-  const teamMode = location.pathname === '/admin/team'
-  const coreMode = location.pathname === '/admin/core'
-  const categoryMode = location.pathname === '/admin/categories'
-  const [tab, setTab] = useState<'overview' | 'categories'>('overview')
-  const [categoryForm, setCategoryForm] = useState<WikiCategory>({ title: '', slug: '', group: 'World', description: '', sort_order: 999 })
-  const [entryForm, setEntryForm] = useState<WikiEntry>(blankEntry)
-  const [message, setMessage] = useState('')
-  const [imageUrl, setImageUrl] = useState('')
-  const [variationLabel, setVariationLabel] = useState('')
-  const [variationImage, setVariationImage] = useState('')
-  const [moderatorId, setModeratorId] = useState('')
-  const [saveState, setSaveState] = useState('')
-  const [coreForm, setCoreForm] = useState<CoreOption>({ kind: 'rarity', name: '', slug: '', active: true, sort_order: 999 })
-  const [teamForm, setTeamForm] = useState({ username: '', password: '', role_name: 'moderador', categories: false, wiki: true, core: false, team: false })
-  const [passwordForm, setPasswordForm] = useState({ next: '', confirm: '' })
-  const [passwordOpen, setPasswordOpen] = useState(false)
-  const locations = entries.filter((entry) => entry.category_slug === 'locations').sort((a, b) => a.title.localeCompare(b.title))
+  // Cor de destaque e título da aba a partir das configurações editáveis.
   useEffect(() => {
-    if (!studioMode || !entryForm.title.trim() || !entryForm.category_slug) return undefined
-    const timeout = window.setTimeout(async () => {
-      setSaveState('Salvando rascunho…')
-      try {
-        await saveDraft({ ...entryForm, slug: entryForm.slug || slugify(entryForm.title) })
-        setSaveState(`Rascunho salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`)
-      } catch (draftError) {
-        setSaveState(draftError instanceof Error ? `Erro ao salvar: ${draftError.message}` : 'Erro ao salvar rascunho')
-      }
-    }, 900)
-    return () => window.clearTimeout(timeout)
-  }, [studioMode, entryForm.title, entryForm.slug, entryForm.category_slug, entryForm.summary, entryForm.content, entryForm.metadata])
-  const isLocationCategory = entryForm.category_slug === 'locations'
-  const updateMeta = (key: keyof EntryMetadata, value: string | string[] | EntryVariation[]) => setEntryForm((current) => ({ ...current, metadata: { ...current.metadata, [key]: value } }))
-  const submitCategory = async (event: FormEvent) => { event.preventDefault(); if (!categoryForm.title.trim()) return; const next = { ...categoryForm, slug: categoryForm.slug || slugify(categoryForm.title) }; await saveCategory(next); setMessage(`Categoria “${next.title}” salva.`); setCategoryForm({ title: '', slug: '', group: 'World', description: '', sort_order: 999 }) }
-  const submitEntry = async (event: FormEvent) => { event.preventDefault(); if (!entryForm.title.trim() || !entryForm.category_slug) return; const next = { ...entryForm, slug: entryForm.slug || slugify(entryForm.title), metadata: { ...entryForm.metadata, images: parseImages(entryForm.metadata) } }; await saveEntry(next); setMessage(`Conteúdo “${next.title}” publicado na Wiki.`); setEntryForm(blankEntry); setImageUrl(''); setVariationLabel(''); setVariationImage('') }
-  const addImage = () => { if (!imageUrl.trim()) return; updateMeta('images', [...(entryForm.metadata?.images ?? []), imageUrl.trim()]); setImageUrl('') }
-  const removeImage = (index: number) => updateMeta('images', (entryForm.metadata?.images ?? []).filter((_, imageIndex) => imageIndex !== index))
-  const addVariation = () => { if (!variationLabel.trim() || !variationImage.trim()) return; updateMeta('variations', [...(entryForm.metadata?.variations ?? []), { label: variationLabel.trim(), image: variationImage.trim() }]); setVariationLabel(''); setVariationImage('') }
-  const removeVariation = (index: number) => updateMeta('variations', (entryForm.metadata?.variations ?? []).filter((_, variationIndex) => variationIndex !== index))
-  const addModerator = async (event: FormEvent) => { event.preventDefault(); if (!supabase) return; const { error } = await supabase.functions.invoke('create-wiki-user', { body: { username: teamForm.username, password: teamForm.password, role_name: teamForm.role_name, permissions: { categories: teamForm.categories, wiki: teamForm.wiki, core: teamForm.core, team: teamForm.team } } }); setMessage(error ? `Não foi possível criar o acesso: ${error.message}` : `Acesso “${teamForm.username}” criado.`); if (!error) setTeamForm({ username: '', password: '', role_name: 'moderador', categories: false, wiki: true, core: false, team: false }) }
-  const changePassword = async (event: FormEvent) => { event.preventDefault(); if (!supabase) return; if (passwordForm.next.length < 8 || passwordForm.next !== passwordForm.confirm) { setMessage('A nova senha precisa ter pelo menos 8 caracteres e as duas confirmações devem ser iguais.'); return }; const { error } = await supabase.auth.updateUser({ password: passwordForm.next }); setMessage(error ? `Não foi possível alterar a senha: ${error.message}` : 'Senha alterada e salva no backend com sucesso.'); if (!error) setPasswordForm({ next: '', confirm: '' }) }
-  const logout = async () => { if (!supabase) return; const { error } = await supabase.auth.signOut(); if (error) setMessage(`Não foi possível deslogar: ${error.message}`); else navigate('/admin') }
-  const submitCore = async (event: FormEvent) => { event.preventDefault(); if (!coreForm.name.trim()) return; await saveCoreOption({ ...coreForm, slug: coreForm.slug || slugify(coreForm.name) }); setMessage(`Registro Core “${coreForm.name}” salvo.`); setCoreForm({ kind: coreForm.kind, name: '', slug: '', active: true, sort_order: 999 }) }
-  const navigation = <div className="admin-tabs"><Link className={!studioMode && !teamMode && !coreMode && !categoryMode && tab === 'overview' ? 'active' : ''} to="/admin">◈ Central</Link><button type="button" className={passwordOpen ? 'active password-menu-button' : 'password-menu-button'} onClick={() => setPasswordOpen((open) => !open)}>Alterar senha</button>{permissions.wiki !== false && <Link className={studioMode ? 'active' : ''} to="/admin/studio">Inserir dados na Wiki</Link>}{permissions.core !== false && <Link className={coreMode ? 'active' : ''} to="/admin/core">Inserir Dados Core</Link>}{permissions.categories !== false && <Link className={categoryMode ? 'active' : ''} to="/admin/categories">Categorias <b>{categories.length}</b></Link>}{permissions.team !== false && <Link className={teamMode ? 'active' : ''} to="/admin/team">🛡 Equipe</Link>}</div>
-  return <div className="admin-page"><div className="admin-heading"><div><span className="eyebrow">{studioMode ? 'WIKI STUDIO' : teamMode ? 'GESTÃO DE EQUIPE' : 'CENTRAL ADMINISTRATIVA'}</span><span className="admin-badge">◈ ADMIN</span><h1>{studioMode ? 'Inserir dados na Wiki' : teamMode ? 'Equipe AOL Wiki' : 'Painel da Wiki'}</h1><p>{studioMode ? 'Crie registros completos, organize imagens e visualize o resultado antes de publicar.' : teamMode ? 'Adicione moderadores autorizados a inserir e revisar dados da enciclopédia.' : 'Gerencie a estrutura editorial e acesse as ferramentas de criação da AOL Wiki.'}</p></div><div className="admin-heading-actions"><button type="button" className="light-button" onClick={() => void logout()}>Deslogar</button><Link to="/" className="light-button">Voltar à wiki</Link></div></div>{message && <div className="admin-message">{message}</div>}{navigation}{passwordOpen && <form className="password-panel" onSubmit={changePassword}><input type="password" minLength={8} value={passwordForm.next} onChange={(event) => setPasswordForm({ ...passwordForm, next: event.target.value })} placeholder="Nova senha" required /><input type="password" minLength={8} value={passwordForm.confirm} onChange={(event) => setPasswordForm({ ...passwordForm, confirm: event.target.value })} placeholder="Confirme a nova senha" required /><button className="gold-button">Salvar nova senha</button></form>}{teamMode ? <div className="admin-editor single-editor"><form className="admin-form" onSubmit={addModerator}><h2>Criar acesso</h2><p className="form-help">Crie login, senha, cargo e permissões. O usuário receberá um acesso próprio à área administrativa.</p><label>Login<input value={teamForm.username} onChange={(event) => setTeamForm({ ...teamForm, username: event.target.value })} required /></label><label>Senha<input type="password" minLength={8} value={teamForm.password} onChange={(event) => setTeamForm({ ...teamForm, password: event.target.value })} required /></label><label>Cargo<input value={teamForm.role_name} onChange={(event) => setTeamForm({ ...teamForm, role_name: event.target.value })} placeholder="Moderador" required /></label><div className="permission-grid">{[['categories','Editar categorias'],['wiki','Inserir dados na Wiki'],['core','Inserir Dados Core'],['team','Gerenciar Equipe']].map(([key,label]) => <label key={key}><input type="checkbox" checked={teamForm[key as keyof typeof teamForm] as boolean} onChange={(event) => setTeamForm({ ...teamForm, [key]: event.target.checked })} /> {label}</label>)}</div><button className="gold-button">Criar acesso</button></form><div className="admin-guide"><span className="eyebrow">PERMISSÕES</span><h2>Acessos sob medida</h2><p>Desmarque uma permissão para ocultar essa área no painel do usuário criado.</p></div></div> : coreMode ? <div className="admin-editor single-editor"><form className="admin-form" onSubmit={submitCore}><h2>Novo dado Core</h2><label>Tipo<select value={coreForm.kind} onChange={(event) => setCoreForm({ ...coreForm, kind: event.target.value as CoreOption['kind'] })}><option value="location">Localização</option><option value="rarity">Raridade</option><option value="tag">Tag</option><option value="custom">Outro</option></select></label><label>Nome<input value={coreForm.name} onChange={(event) => setCoreForm({ ...coreForm, name: event.target.value })} placeholder="Ex.: Raro" required /></label><button className="gold-button">Salvar dado Core</button></form><div className="admin-list">{coreOptions.map((option) => <div className="admin-row" key={option.id ?? `${option.kind}-${option.slug}`}><span><strong>{option.name}</strong><small>{option.kind}</small></span><button onClick={() => void deleteCoreOption(option)}>Excluir</button></div>)}</div></div> : studioMode ? <div className="admin-entry-workspace"><form className="admin-form entry-form" onSubmit={submitEntry}><div className="form-title"><div><span className="eyebrow">ESTÚDIO DE CONTEÚDO</span><h2>Novo conteúdo da Wiki</h2></div><span className="draft-badge">{saveState || 'AUTOSAVE ATIVO'}</span></div><label>Nome do registro<input value={entryForm.title} onChange={(event) => setEntryForm({ ...entryForm, title: event.target.value })} placeholder="Ex.: Guardião das Ruínas" /></label><label>Seção da Wiki<select value={entryForm.category_slug} onChange={(event) => setEntryForm({ ...entryForm, category_slug: event.target.value, metadata: { ...entryForm.metadata, location: '' } })}><option value="">Selecione uma seção</option>{categories.map((category) => <option value={category.slug} key={category.slug}>{category.group} · {categoryTitle(category)}</option>)}</select></label><label>Resumo<input value={entryForm.summary} onChange={(event) => setEntryForm({ ...entryForm, summary: event.target.value })} placeholder="Uma frase curta para a listagem" /></label><div className="field-grid"><label>Localização{isLocationCategory ? <input value={entryForm.metadata?.location ?? ''} onChange={(event) => updateMeta('location', event.target.value)} placeholder="Digite o nome da localização" /> : <select value={entryForm.metadata?.location ?? ''} onChange={(event) => updateMeta('location', event.target.value)}><option value="">Selecione uma localização existente</option>{locations.map((item) => <option value={item.title} key={item.slug}>{item.title}</option>)}</select>}</label><label>Preço<input value={entryForm.metadata?.price ?? ''} onChange={(event) => updateMeta('price', event.target.value)} placeholder="Ex.: 850 moedas" /></label><label>Venda<input value={entryForm.metadata?.sellback ?? ''} onChange={(event) => updateMeta('sellback', event.target.value)} placeholder="Ex.: 425 moedas" /></label><label>Raridade<select value={entryForm.metadata?.rarity ?? ''} onChange={(event) => updateMeta('rarity', event.target.value)}><option value="">Selecione uma raridade</option>{coreOptions.filter((option) => option.kind === 'rarity').map((option) => <option value={option.name} key={option.id ?? option.slug}>{option.name}</option>)}</select></label></div><label>Descrição e conteúdo<textarea value={entryForm.content} onChange={(event) => setEntryForm({ ...entryForm, content: event.target.value })} rows={9} placeholder="Escreva o conteúdo do registro. Quebras de linha são preservadas." /></label><label>Tags<select value={entryForm.metadata?.tags ?? ''} onChange={(event) => updateMeta('tags', event.target.value)}><option value="">Selecione uma tag</option>{coreOptions.filter((option) => option.kind === 'tag').map((option) => <option value={option.name} key={option.id ?? option.slug}>{option.name}</option>)}</select></label><div className="image-manager"><div className="image-manager-head"><div><span className="eyebrow">GALERIA PRINCIPAL</span><strong>Imagens do registro</strong></div><small>Adicione quantas imagens quiser</small></div><div className="image-add-row"><input value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="https://.../imagem.png" /><button type="button" onClick={addImage}>Adicionar imagem</button></div>{(entryForm.metadata?.images ?? []).length > 0 && <div className="image-thumbs">{(entryForm.metadata?.images ?? []).map((image, index) => <div key={`${image}-${index}`}><img src={image} alt={`Imagem ${index + 1}`} /><button type="button" onClick={() => removeImage(index)} aria-label="Remover imagem">×</button></div>)}</div>}</div><div className="image-manager variation-manager"><div className="image-manager-head"><div><span className="eyebrow">VARIAÇÕES</span><strong>Variações visuais</strong></div><small>Ex.: Masculino, Feminino ou qualquer outra versão</small></div><div className="field-grid"><input value={variationLabel} onChange={(event) => setVariationLabel(event.target.value)} placeholder="Nome da variação" /><input value={variationImage} onChange={(event) => setVariationImage(event.target.value)} placeholder="URL da imagem da variação" /></div><button type="button" onClick={addVariation}>Incluir variação</button>{(entryForm.metadata?.variations ?? []).length > 0 && <div className="variation-list">{entryForm.metadata?.variations?.map((variation, index) => <div className="variation-row" key={`${variation.label}-${index}`}><img src={variation.image} alt="" /><span>{variation.label}</span><button type="button" onClick={() => removeVariation(index)}>Remover</button></div>)}</div>}</div><button className="gold-button">Publicar conteúdo na Wiki</button></form><EntryPreview entry={entryForm} categories={categories} /></div> : <>{tab === 'overview' && <div className="admin-overview"><div className="admin-stat"><span>Categorias</span><strong>{categories.length}</strong><small>estrutura disponível</small></div><div className="admin-stat"><span>Conteúdos</span><strong>{entries.length}</strong><small>registros publicados</small></div><div className="admin-stat"><span>Grupos</span><strong>{taxonomy.length}</strong><small>mundo · itens · outras</small></div><div className="admin-guide"><span className="eyebrow">WIKI STUDIO</span><h2>Pronto para criar?</h2><p>Abra o Studio para inserir itens, NPCs, mapas, lojas e qualquer outro registro com imagens, localização e variações.</p><Link to="/admin/studio" className="gold-button">Abrir Inserir dados na Wiki</Link></div></div>}{(tab === 'categories' || categoryMode) && <div className="admin-editor single-editor"><form className="admin-form" onSubmit={submitCategory}><h2>{categoryForm.id ? 'Editar categoria' : 'Nova categoria'}</h2><label>Título<input value={categoryForm.title} onChange={(event) => setCategoryForm({ ...categoryForm, title: event.target.value })} /></label><label>Slug<input value={categoryForm.slug} onChange={(event) => setCategoryForm({ ...categoryForm, slug: event.target.value })} placeholder="Gerado automaticamente" /></label><label>Grupo<select value={categoryForm.group} onChange={(event) => setCategoryForm({ ...categoryForm, group: event.target.value })}>{[['World', 'Mundo'], ['Items', 'Itens'], ['Other Info', 'Outras informações']].map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label><label>Descrição<textarea value={categoryForm.description} onChange={(event) => setCategoryForm({ ...categoryForm, description: event.target.value })} rows={3} /></label><button className="gold-button">Salvar categoria</button></form><div className="admin-list">{categories.map((category) => <div className="admin-row" key={category.slug}><span><strong>{categoryTitle(category)}</strong><small>{category.group} · /{category.slug}</small></span><div className="admin-row-actions"><button onClick={() => setCategoryForm(category)}>Editar</button><button onClick={() => void deleteCategory(category.slug)}>Excluir</button></div></div>)}</div></div>}</>}</div>
+    if (settings?.accent_color) document.documentElement.style.setProperty('--gold', settings.accent_color)
+    if (settings?.site_title) document.title = `${settings.site_title} — Adventure of Liberty`
+  }, [settings])
+
+  const data: PublicData = { categories, entries, settings, texts, loading, error }
+  return { data, reload: load }
 }
-function App() {
-  const data = useWikiData()
+
+function ScrollTop() {
   const location = useLocation()
-  const [session, setSession] = useState<unknown>(null)
-  const [permissions, setPermissions] = useState<WikiPermissions>({ categories: true, wiki: true, core: true, team: true })
-  const [authLoading, setAuthLoading] = useState(Boolean(supabase))
-  useEffect(() => { const client = supabase; if (!client) { setAuthLoading(false); return undefined }; void client.auth.getSession().then(async ({ data: auth }) => { setSession(auth.session); if (auth.session?.user?.id) { const { data: profile } = await client.from('wiki_team_profiles').select('permissions,active').eq('user_id', auth.session.user.id).maybeSingle(); if (profile?.active && profile.permissions) setPermissions({ categories: false, wiki: false, core: false, team: false, ...(profile.permissions as WikiPermissions) }) }; setAuthLoading(false) }); const { data: listener } = client.auth.onAuthStateChange((_event, next) => setSession(next)); return () => { void listener.subscription.unsubscribe() } }, [])
-  const adminElement = authLoading ? <div className="login-page"><p>Carregando autenticação…</p></div> : supabase && !session ? <WikiLogin /> : <Admin {...data} permissions={permissions} />
-  const routeTree = <Routes><Route path="/" element={<Home categories={data.categories} entries={data.entries} />} /><Route path="/encyclopedia" element={<Encyclopedia categories={data.categories} />} /><Route path="/category/:slug" element={<CategoryPage categories={data.categories} entries={data.entries} loading={data.loading} />} /><Route path="/entry/:slug" element={<EntryPage entries={data.entries} loading={data.loading} />} /><Route path="/new-releases" element={<Releases entries={data.entries} />} /><Route path="/admin" element={adminElement} /><Route path="/admin/studio" element={adminElement} /><Route path="/admin/core" element={adminElement} /><Route path="/admin/categories" element={adminElement} /><Route path="/admin/team" element={adminElement} /><Route path="*" element={<Home categories={data.categories} entries={data.entries} />} /></Routes>
-  const isAdminRoute = location.pathname.startsWith('/admin')
-  return <><ScrollTop />{isAdminRoute ? routeTree : <Layout categories={data.categories} entries={data.entries}>{routeTree}</Layout>}{!isAdminRoute && location.pathname === '/' && <CookieBanner />}</>
+  useEffect(() => { window.scrollTo({ top: 0, behavior: 'auto' }) }, [location.pathname])
+  return null
 }
+
+type SessionState = { userId: string; label: string } | null
+
+function App() {
+  const { data, reload } = useWikiData()
+  const location = useLocation()
+  const [session, setSession] = useState<SessionState>(null)
+  const [permissions, setPermissions] = useState<WikiPermissions>({ ...NO_PERMISSIONS })
+  const [authLoading, setAuthLoading] = useState(Boolean(supabase))
+
+  const resolvePermissions = useCallback(async (userId: string) => {
+    if (!supabase) return
+    try {
+      const [adminResult, profileResult] = await Promise.all([
+        supabase.from('wiki_admins').select('role').eq('user_id', userId).maybeSingle(),
+        supabase.from('wiki_team_profiles').select('username,role_name,permissions,active').eq('user_id', userId).maybeSingle(),
+      ])
+      if (adminResult.data) {
+        setPermissions({ ...ALL_PERMISSIONS })
+        return
+      }
+      const profile = profileResult.data as { permissions: Record<string, unknown>; active: boolean } | null
+      if (profile?.active) setPermissions(permissionsFromProfile(profile.permissions))
+      else setPermissions({ ...NO_PERMISSIONS })
+    } catch {
+      setPermissions({ ...NO_PERMISSIONS })
+    }
+  }, [])
+
+  useEffect(() => {
+    const client = supabase
+    if (!client) { setAuthLoading(false); return undefined }
+    let cancelled = false
+    void client.auth.getSession().then(async ({ data: auth }) => {
+      if (cancelled) return
+      const user = auth.session?.user
+      setSession(user ? { userId: user.id, label: user.email?.replace('@aolwiki.local', '') ?? 'admin' } : null)
+      if (user) await resolvePermissions(user.id)
+      if (!cancelled) setAuthLoading(false)
+    })
+    const { data: listener } = client.auth.onAuthStateChange((_event, next) => {
+      const user = next?.user
+      setSession(user ? { userId: user.id, label: user.email?.replace('@aolwiki.local', '') ?? 'admin' } : null)
+      if (user) void resolvePermissions(user.id)
+      else setPermissions({ ...NO_PERMISSIONS })
+      setAuthLoading(false)
+    })
+    return () => { cancelled = true; void listener.subscription.unsubscribe() }
+  }, [resolvePermissions])
+
+  const adminElement = authLoading
+    ? <div className="login-page"><p>Carregando autenticação…</p></div>
+    : supabase && !session
+      ? <WikiLogin />
+      : <Admin data={data} reload={reload} permissions={permissions} userLabel={session?.label ?? 'admin'} />
+
+  const routeTree = (
+    <Routes>
+      <Route path="/" element={<Home data={data} />} />
+      <Route path="/encyclopedia" element={<Encyclopedia data={data} />} />
+      <Route path="/category/:slug" element={<CategoryPage data={data} />} />
+      <Route path="/entry/:slug" element={<EntryPage data={data} />} />
+      <Route path="/new-releases" element={<Releases data={data} />} />
+      <Route path="/admin" element={adminElement} />
+      <Route path="/admin/artigos" element={adminElement} />
+      <Route path="/admin/studio" element={adminElement} />
+      <Route path="/admin/categorias" element={adminElement} />
+      <Route path="/admin/categories" element={adminElement} />
+      <Route path="/admin/midia" element={adminElement} />
+      <Route path="/admin/core" element={adminElement} />
+      <Route path="/admin/aparencia" element={adminElement} />
+      <Route path="/admin/equipe" element={adminElement} />
+      <Route path="/admin/team" element={adminElement} />
+      <Route path="*" element={<Home data={data} />} />
+    </Routes>
+  )
+
+  const isAdminRoute = location.pathname.startsWith('/admin')
+  return (
+    <>
+      <ScrollTop />
+      {isAdminRoute ? routeTree : (
+        <Layout data={data}>
+          {data.error && <div className="admin-message error page-error">Não foi possível carregar os dados da Wiki: {data.error}</div>}
+          {routeTree}
+        </Layout>
+      )}
+      {!isAdminRoute && location.pathname === '/' && <CookieBanner />}
+    </>
+  )
+}
+
 export default App
