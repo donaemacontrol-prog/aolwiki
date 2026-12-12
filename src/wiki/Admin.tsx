@@ -48,10 +48,10 @@ export function WikiLogin() {
   )
 }
 
-type Section = 'central' | 'artigos' | 'studio' | 'categorias' | 'midia' | 'core' | 'aparencia' | 'equipe'
+type Section = 'central' | 'artigos' | 'studio' | 'categorias' | 'midia' | 'core' | 'menu' | 'aparencia' | 'equipe'
 const SECTION_PERMISSION: Record<Section, keyof WikiPermissions | null> = {
   central: null, artigos: 'articles', studio: 'articles', categorias: 'categories',
-  midia: 'media', core: 'core', aparencia: 'appearance', equipe: 'team',
+  midia: 'media', core: 'core', menu: 'appearance', aparencia: 'appearance', equipe: 'team',
 }
 function sectionFromPath(pathname: string): Section {
   if (pathname.includes('/studio')) return 'studio'
@@ -59,6 +59,7 @@ function sectionFromPath(pathname: string): Section {
   if (pathname.includes('/categorias') || pathname.includes('/categories')) return 'categorias'
   if (pathname.includes('/midia') || pathname.includes('/media')) return 'midia'
   if (pathname.includes('/core')) return 'core'
+  if (pathname.includes('/menu')) return 'menu'
   if (pathname.includes('/aparencia')) return 'aparencia'
   if (pathname.includes('/equipe') || pathname.includes('/team')) return 'equipe'
   return 'central'
@@ -212,7 +213,10 @@ export function Admin({ data, reload, permissions, userLabel }: {
     ...(permissions.categories ? [{ section: 'categorias' as Section, label: 'Categorias', path: '/admin/categorias', badge: data.categories.length }] : []),
     ...(permissions.media ? [{ section: 'midia' as Section, label: 'Mídia', path: '/admin/midia', badge: media.length }] : []),
     ...(permissions.core ? [{ section: 'core' as Section, label: 'Dados Core', path: '/admin/core' }] : []),
-    ...(permissions.appearance ? [{ section: 'aparencia' as Section, label: 'Aparência e Textos', path: '/admin/aparencia' }] : []),
+    ...(permissions.appearance ? [
+      { section: 'menu' as Section, label: '☰ Menu', path: '/admin/menu' },
+      { section: 'aparencia' as Section, label: 'Aparência e Textos', path: '/admin/aparencia' },
+    ] : []),
     ...(permissions.team ? [{ section: 'equipe' as Section, label: '🛡 Equipe / Acessos', path: '/admin/equipe' }] : []),
   ]
 
@@ -296,6 +300,9 @@ export function Admin({ data, reload, permissions, userLabel }: {
               )}
               {section === 'core' && (
                 <CoreManager coreOptions={coreOptions} refresh={refreshAll} notify={notify} fail={fail} />
+              )}
+              {section === 'menu' && (
+                <MenuManager data={data} allEntries={allEntries} refresh={refreshAll} notify={notify} fail={fail} />
               )}
               {section === 'aparencia' && (
                 <AppearanceManager data={data} allEntries={allEntries} refresh={refreshAll} notify={notify} fail={fail} />
@@ -714,15 +721,10 @@ function CoreManager({ coreOptions, refresh, notify, fail }: {
   )
 }
 
-function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
+
+function MenuManager({ data, allEntries, refresh, notify, fail }: {
   data: PublicData; allEntries: WikiEntry[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
 }) {
-  const [settings, setSettings] = useState({
-    site_title: data.settings?.site_title ?? 'AOL Wiki',
-    site_description: data.settings?.site_description ?? '',
-    logo_url: data.settings?.logo_url ?? '',
-    accent_color: data.settings?.accent_color ?? '#9a6a24',
-  })
   const [texts, setTexts] = useState<SiteTexts>(() => ({
     ...data.texts,
     menuItems: data.texts.menuItems?.length ? data.texts.menuItems : [
@@ -735,76 +737,35 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
   const [editingMenuIndex, setEditingMenuIndex] = useState<number | null>(null)
   const [menuItemBackup, setMenuItemBackup] = useState<string>('')
   const [busy, setBusy] = useState(false)
-  useEffect(() => {
-    setSettings({
-      site_title: data.settings?.site_title ?? 'AOL Wiki',
-      site_description: data.settings?.site_description ?? '',
-      logo_url: data.settings?.logo_url ?? '',
-      accent_color: data.settings?.accent_color ?? '#9a6a24',
-    })
-    setTexts({ ...data.texts })
-  }, [data.settings, data.texts])
-
-  const saveSettings = async (event: FormEvent) => {
+  const textField = (label: string, key: 'discordLabel' | 'discordUrl', placeholder?: string) => (
+    <label>{label}<input value={texts[key] ?? ''} onChange={(e) => setTexts({ ...texts, [key]: e.target.value })} placeholder={placeholder} /></label>
+  )
+  const save = async (event: FormEvent) => {
     event.preventDefault()
     setBusy(true)
     try {
-      const { error } = await requireSupabase().from('wiki_settings').upsert({
-        id: 'main', site_title: settings.site_title, site_description: settings.site_description,
-        logo_url: settings.logo_url || null, accent_color: settings.accent_color,
-      }, { onConflict: 'id' })
-      if (error) throw error
-      notify('Aparência salva e aplicada no site.')
-      await refresh()
-    } catch (err) { fail(err) } finally { setBusy(false) }
-  }
-
-  const saveTexts = async (event: FormEvent) => {
-    event.preventDefault()
-    setBusy(true)
-    try {
-      // Textos da home/menu/rodapé vivem num registro especial publicado e oculto das listagens,
-      // para não exigir migração de banco.
       const existing = allEntries.find((e) => e.slug === SITE_TEXTS_SLUG)
       const categorySlug = existing?.category_slug ?? data.categories[0]?.slug
-      if (!categorySlug) throw new Error('Crie ao menos uma categoria antes de salvar os textos do site.')
+      if (!categorySlug) throw new Error('Crie ao menos uma categoria antes de salvar o menu.')
       const payload = {
         title: 'Textos do site (registro especial)', slug: SITE_TEXTS_SLUG, category_slug: categorySlug,
         summary: '', content: '', status: 'published' as const,
-        metadata: { type: 'pagina' as const, siteTexts: texts }, cover_image_url: null,
+        metadata: { type: 'pagina' as const, siteTexts: { ...data.texts, ...texts } }, cover_image_url: null,
       }
       const client = requireSupabase()
       const { error } = existing?.id
         ? await client.from('wiki_entries').update(payload).eq('id', existing.id)
         : await client.from('wiki_entries').insert(payload)
       if (error) throw error
-      notify('Textos do site salvos e aplicados.')
+      notify('Menu salvo e aplicado no site.')
       await refresh()
     } catch (err) { fail(err) } finally { setBusy(false) }
   }
-
-  const textField = (label: string, key: 'heroEyebrow' | 'heroTitle' | 'heroSubtitle' | 'heroButton1' | 'heroButton2' | 'sidebarNoteTitle' | 'sidebarNote' | 'homeNewsTitle' | 'homeNewsText' | 'footerLeft' | 'footerRight' | 'mainSiteLabel' | 'mainSiteUrl' | 'discordLabel' | 'discordUrl', placeholder?: string) => (
-    <label>{label}<input value={texts[key] ?? ''} onChange={(e) => setTexts({ ...texts, [key]: e.target.value })} placeholder={placeholder} /></label>
-  )
-
   return (
-    <div className="appearance-grid">
-      <form className="admin-form" onSubmit={saveSettings}>
-        <h2>Identidade da Wiki</h2>
-        <label>Título do site<input value={settings.site_title} onChange={(e) => setSettings({ ...settings, site_title: e.target.value })} /></label>
-        <label>Descrição<textarea rows={2} value={settings.site_description} onChange={(e) => setSettings({ ...settings, site_description: e.target.value })} /></label>
-        <ImageField label="Logo" value={settings.logo_url} onChange={(url) => setSettings({ ...settings, logo_url: url })} folder="branding" />
-        <label>Cor de destaque
-          <span className="color-row">
-            <input type="color" value={settings.accent_color} onChange={(e) => setSettings({ ...settings, accent_color: e.target.value })} />
-            <input value={settings.accent_color} onChange={(e) => setSettings({ ...settings, accent_color: e.target.value })} />
-          </span>
-        </label>
-        <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar aparência'}</button>
-      </form>
-      <form className="admin-form" onSubmit={saveTexts}>
-        <h2>Textos da home, menu e rodapé</h2>
-        <fieldset className="list-editor">
+    <form className="admin-form menu-manager" onSubmit={save}>
+      <h2>☰ Menu do site</h2>
+      <p className="form-help">Área exclusiva do menu: itens um abaixo do outro, fonte, cores, botão Discord e idiomas. Edite um item por vez e salve no fim.</p>
+      <fieldset className="list-editor">
           <legend>Menu principal (edição total)</legend>
           <p className="form-help">Itens do menu do topo e do hambúrguer no celular. Clique em Editar para mexer em um item por vez. URL começando com / é página da Wiki; https:// abre fora.</p>
           {(texts.menuItems ?? []).map((item, index) => (
@@ -825,7 +786,7 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
                         setEditingMenuIndex(null)
                       }}>Cancelar</button>
                     </div>
-                    <p className="form-help">Depois de concluir, clique em “Salvar textos” no fim para aplicar no site.</p>
+                    <p className="form-help">Depois de concluir, clique em “Salvar menu” no fim para aplicar no site.</p>
                   </div>
                 </>
               ) : (
@@ -883,7 +844,92 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
           </div>
           <label className="checkbox-field"><input type="checkbox" checked={texts.discordVisible !== false} onChange={(e) => setTexts({ ...texts, discordVisible: e.target.checked })} /> Mostrar botão do Discord no menu</label>
           <label className="checkbox-field"><input type="checkbox" checked={texts.langVisible !== false} onChange={(e) => setTexts({ ...texts, langVisible: e.target.checked })} /> Mostrar seletor de idioma (PT-BR, EN-US, ES, PH)</label>
-        </fieldset>
+      </fieldset>
+      <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar menu'}</button>
+    </form>
+  )
+}
+
+function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
+  data: PublicData; allEntries: WikiEntry[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
+}) {
+  const [settings, setSettings] = useState({
+    site_title: data.settings?.site_title ?? 'AOL Wiki',
+    site_description: data.settings?.site_description ?? '',
+    logo_url: data.settings?.logo_url ?? '',
+    accent_color: data.settings?.accent_color ?? '#9a6a24',
+  })
+  const [texts, setTexts] = useState<SiteTexts>({ ...data.texts })
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    setSettings({
+      site_title: data.settings?.site_title ?? 'AOL Wiki',
+      site_description: data.settings?.site_description ?? '',
+      logo_url: data.settings?.logo_url ?? '',
+      accent_color: data.settings?.accent_color ?? '#9a6a24',
+    })
+    setTexts({ ...data.texts })
+  }, [data.settings, data.texts])
+
+  const saveSettings = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const { error } = await requireSupabase().from('wiki_settings').upsert({
+        id: 'main', site_title: settings.site_title, site_description: settings.site_description,
+        logo_url: settings.logo_url || null, accent_color: settings.accent_color,
+      }, { onConflict: 'id' })
+      if (error) throw error
+      notify('Aparência salva e aplicada no site.')
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+
+  const saveTexts = async (event: FormEvent) => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      // Textos da home/menu/rodapé vivem num registro especial publicado e oculto das listagens,
+      // para não exigir migração de banco.
+      const existing = allEntries.find((e) => e.slug === SITE_TEXTS_SLUG)
+      const categorySlug = existing?.category_slug ?? data.categories[0]?.slug
+      if (!categorySlug) throw new Error('Crie ao menos uma categoria antes de salvar os textos do site.')
+      const payload = {
+        title: 'Textos do site (registro especial)', slug: SITE_TEXTS_SLUG, category_slug: categorySlug,
+        summary: '', content: '', status: 'published' as const,
+        metadata: { type: 'pagina' as const, siteTexts: { ...data.texts, ...texts, menuItems: data.texts.menuItems, menuFont: data.texts.menuFont, menuColor: data.texts.menuColor, menuBg: data.texts.menuBg, menuHoverColor: data.texts.menuHoverColor, discordLabel: data.texts.discordLabel, discordUrl: data.texts.discordUrl, discordVisible: data.texts.discordVisible, langVisible: data.texts.langVisible } }, cover_image_url: null,
+      }
+      const client = requireSupabase()
+      const { error } = existing?.id
+        ? await client.from('wiki_entries').update(payload).eq('id', existing.id)
+        : await client.from('wiki_entries').insert(payload)
+      if (error) throw error
+      notify('Textos do site salvos e aplicados.')
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+
+  const textField = (label: string, key: 'heroEyebrow' | 'heroTitle' | 'heroSubtitle' | 'heroButton1' | 'heroButton2' | 'sidebarNoteTitle' | 'sidebarNote' | 'homeNewsTitle' | 'homeNewsText' | 'footerLeft' | 'footerRight' | 'mainSiteLabel' | 'mainSiteUrl' | 'discordLabel' | 'discordUrl', placeholder?: string) => (
+    <label>{label}<input value={texts[key] ?? ''} onChange={(e) => setTexts({ ...texts, [key]: e.target.value })} placeholder={placeholder} /></label>
+  )
+
+  return (
+    <div className="appearance-grid">
+      <form className="admin-form" onSubmit={saveSettings}>
+        <h2>Identidade da Wiki</h2>
+        <label>Título do site<input value={settings.site_title} onChange={(e) => setSettings({ ...settings, site_title: e.target.value })} /></label>
+        <label>Descrição<textarea rows={2} value={settings.site_description} onChange={(e) => setSettings({ ...settings, site_description: e.target.value })} /></label>
+        <ImageField label="Logo" value={settings.logo_url} onChange={(url) => setSettings({ ...settings, logo_url: url })} folder="branding" />
+        <label>Cor de destaque
+          <span className="color-row">
+            <input type="color" value={settings.accent_color} onChange={(e) => setSettings({ ...settings, accent_color: e.target.value })} />
+            <input value={settings.accent_color} onChange={(e) => setSettings({ ...settings, accent_color: e.target.value })} />
+          </span>
+        </label>
+        <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar aparência'}</button>
+      </form>
+      <form className="admin-form" onSubmit={saveTexts}>
+        <h2>Textos da home, menu e rodapé</h2>
         {textField('Home: texto pequeno acima do título', 'heroEyebrow', 'A ENCICLOPÉDIA OFICIAL')}
         {textField('Home: título principal', 'heroTitle', 'Adventure of Liberty Wiki.')}
         {textField('Home: subtítulo', 'heroSubtitle', 'O arquivo vivo do mundo...')}

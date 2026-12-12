@@ -135,6 +135,7 @@ function App() {
       <Route path="/admin/categories" element={adminElement} />
       <Route path="/admin/midia" element={adminElement} />
       <Route path="/admin/core" element={adminElement} />
+      <Route path="/admin/menu" element={adminElement} />
       <Route path="/admin/aparencia" element={adminElement} />
       <Route path="/admin/equipe" element={adminElement} />
       <Route path="/admin/team" element={adminElement} />
