@@ -395,42 +395,33 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
       {meta.npcTitle && <p className="article-subtitle">{meta.npcTitle}</p>}
       {entry.summary && <p className="article-summary">{entry.summary}</p>}
 
-      <div className="article-layout">
-        <div className="article-main">
-          {['classe', 'item', 'arma', 'armadura', 'pet', 'loja'].includes(type) && (
-            <dl className="aqw-info">
-              {meta.rarity && <div><dt>Raridade:</dt><dd>{meta.rarity}</dd></div>}
-              {meta.location && <div><dt>Localização:</dt><dd><EntryRef name={meta.location} slug={meta.locationSlug} />{meta.mapName ? <> — {meta.mapName}</> : null}</dd></div>}
-              {meta.price && <div><dt>Preço:</dt><dd>{meta.price}</dd></div>}
-              {meta.sellback && <div><dt>Venda:</dt><dd>{meta.sellback}</dd></div>}
-              {meta.weaponDamage && <div><dt>Dano da arma:</dt><dd>{meta.weaponDamage}</dd></div>}
-              {meta.statModel && <div><dt>Modelo de atributos:</dt><dd>{meta.statModel}</dd></div>}
-            </dl>
-          )}
-          {entry.content?.trim() ? <div className="article-content"><RichText text={entry.content} /></div> : null}
-        </div>
-        <aside className="infobox">
-          <div className="infobox-title">{entry.title}</div>
-          {mainImage && <img className="infobox-image" src={mainImage} alt={variations[activeVariation]?.alt || entry.title} />}
-          {variations.length > 1 && (
-            <div className="variation-switcher infobox-variations">
-              <small>VERSÃO</small>
-              <div>
-                {variations.map((variation, i) => (
-                  <button key={`${variation.label}-${i}`} type="button" className={i === activeVariation ? 'active' : ''} onClick={() => setActiveVariation(i)}>
-                    {variation.image && <img src={variation.image} alt="" />}<span>{variation.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {variations.length === 1 && variations[0].label && <p className="infobox-caption">{variations[0].label}</p>}
-          <dl className="infobox-rows">
+      <div className="article-main">
+        {entry.content?.trim() ? <div className="article-content"><RichText text={entry.content} /></div> : null}
+        {infoRows.length > 0 && (
+          <dl className="aqw-info">
             {infoRows.map((info) => (
-              <div key={info.label}><dt>{info.label}</dt><dd>{info.value}</dd></div>
+              <div key={info.label}><dt>{info.label}:</dt><dd>{info.value}</dd></div>
             ))}
           </dl>
-        </aside>
+        )}
+        {mainImage && (
+          <figure className="article-photo">
+            <img src={mainImage} alt={variations[activeVariation]?.alt || entry.title} />
+            {variations.length > 1 && (
+              <div className="variation-switcher">
+                <small>VERSÃO</small>
+                <div>
+                  {variations.map((variation, i) => (
+                    <button key={`${variation.label}-${i}`} type="button" className={i === activeVariation ? 'active' : ''} onClick={() => setActiveVariation(i)}>
+                      {variation.image && <img src={variation.image} alt="" />}<span>{variation.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {variations.length === 1 && variations[0].label && <figcaption>{variations[0].label}</figcaption>}
+          </figure>
+        )}
       </div>
       <div className="article-sections">
 

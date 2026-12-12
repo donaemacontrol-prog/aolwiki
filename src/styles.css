@@ -345,3 +345,13 @@ body { font-size: 17px; line-height: 1.65; }
 @media (max-width: 860px) { .hero-logo { right: 50%; transform: translate(50%,-50%); top: 26%; width: min(78vw, 380px); opacity: .92; } }
 .hero-copy { max-width: 560px; }
 .hero-logo { width: clamp(240px, 29vw, 430px); right: 3.5%; }
+
+/* Post em coluna unica estilo AQW: descricao, informacoes, foto por ultimo */
+.wiki-article { max-width: 880px; }
+.article-main { max-width: 880px; }
+.aqw-info { margin: 26px 0 8px; gap: 9px; }
+.article-photo { margin: 30px 0 6px; text-align: center; }
+.article-photo > img { max-width: min(520px, 100%); max-height: 520px; object-fit: contain; }
+.article-photo figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
+.article-photo .variation-switcher { margin-top: 14px; }
+.preview-article .wiki-article, .preview-article .article-main { max-width: none; }
