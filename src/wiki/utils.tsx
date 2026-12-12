@@ -100,11 +100,24 @@ export function EntryRef({ name, slug }: { name: string; slug?: string }) {
   return <span>{name}</span>
 }
 
+// Comando de link: $Mogrown ou $[Red Fungo] vira link para a pagina do
+// registro com esse nome (mob, NPC, item, localizacao...). Se o registro
+// ainda nao existir, mostra so o nome, sem o $.
+export function findEntryByName(entries: WikiEntry[] | undefined, name: string): WikiEntry | undefined {
+  const wanted = slugify(name)
+  return entries?.find((e) => e.slug === wanted || slugify(e.title) === wanted)
+}
+
+export function LinkedText({ text, entries }: { text?: string; entries?: WikiEntry[] }) {
+  if (!text) return null
+  return <>{renderInline(text, 'lt', entries)}</>
+}
+
 // Renderizador simples e seguro: ## título, ### subtítulo, - lista, **negrito**,
-// [[slug]] / [[slug|texto]] e [texto](/entry/slug) ou [texto](https://...)
-function renderInline(text: string, keyPrefix: string): ReactNode[] {
+// $Nome / $[Nome Composto], [[slug]] e [texto](/entry/slug) ou [texto](https://...)
+function renderInline(text: string, keyPrefix: string, entries?: WikiEntry[]): ReactNode[] {
   const nodes: ReactNode[] = []
-  const pattern = /(\*\*[^*]+\*\*|\[\[[^\]]+\]\]|\[[^\]]+\]\([^)]+\))/g
+  const pattern = /(\*\*[^*]+\*\*|\$\[[^\]]+\]|\$[\p{L}\p{N}][\p{L}\p{N}'-]*|\[\[[^\]]+\]\]|\[[^\]]+\]\([^)]+\))/gu
   let last = 0
   let match: RegExpExecArray | null
   let index = 0
@@ -112,7 +125,12 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
     if (match.index > last) nodes.push(text.slice(last, match.index))
     const token = match[0]
     const key = `${keyPrefix}-${index++}`
-    if (token.startsWith('**')) {
+    if (token.startsWith('$')) {
+      const name = token.startsWith('$[') ? token.slice(2, -1).trim() : token.slice(1)
+      const target = findEntryByName(entries, name)
+      if (target) nodes.push(<Link key={key} className="inline-entry-link" to={`/entry/${target.slug}`}>{name}</Link>)
+      else nodes.push(<span key={key} className="inline-entry-missing" title="Registro ainda não criado na Wiki">{name}</span>)
+    } else if (token.startsWith('**')) {
       nodes.push(<strong key={key}>{token.slice(2, -2)}</strong>)
     } else if (token.startsWith('[[')) {
       const inner = token.slice(2, -2)
@@ -133,7 +151,7 @@ function renderInline(text: string, keyPrefix: string): ReactNode[] {
   return nodes
 }
 
-export function RichText({ text }: { text?: string }) {
+export function RichText({ text, entries }: { text?: string; entries?: WikiEntry[] }) {
   if (!text?.trim()) return null
   const blocks: ReactNode[] = []
   const lines = text.split('\n')
@@ -142,20 +160,20 @@ export function RichText({ text }: { text?: string }) {
   const flushList = () => {
     if (!list.length) return
     const items = list
-    blocks.push(<ul key={`ul-${blocks.length}`}>{items.map((item, i) => <li key={i}>{renderInline(item, `li-${blocks.length}-${i}`)}</li>)}</ul>)
+    blocks.push(<ul key={`ul-${blocks.length}`}>{items.map((item, i) => <li key={i}>{renderInline(item, `li-${blocks.length}-${i}`, entries)}</li>)}</ul>)
     list = []
   }
   const flushParagraph = () => {
     if (!paragraph.length) return
     const joined = paragraph.join(' ')
-    blocks.push(<p key={`p-${blocks.length}`}>{renderInline(joined, `p-${blocks.length}`)}</p>)
+    blocks.push(<p key={`p-${blocks.length}`}>{renderInline(joined, `p-${blocks.length}`, entries)}</p>)
     paragraph = []
   }
   for (const raw of lines) {
     const line = raw.trim()
     if (!line) { flushList(); flushParagraph(); continue }
-    if (line.startsWith('### ')) { flushList(); flushParagraph(); blocks.push(<h4 key={`h-${blocks.length}`}>{renderInline(line.slice(4), `h-${blocks.length}`)}</h4>); continue }
-    if (line.startsWith('## ')) { flushList(); flushParagraph(); blocks.push(<h3 key={`h-${blocks.length}`}>{renderInline(line.slice(3), `h-${blocks.length}`)}</h3>); continue }
+    if (line.startsWith('### ')) { flushList(); flushParagraph(); blocks.push(<h4 key={`h-${blocks.length}`}>{renderInline(line.slice(4), `h-${blocks.length}`, entries)}</h4>); continue }
+    if (line.startsWith('## ')) { flushList(); flushParagraph(); blocks.push(<h3 key={`h-${blocks.length}`}>{renderInline(line.slice(3), `h-${blocks.length}`, entries)}</h3>); continue }
     if (line.startsWith('- ') || line.startsWith('• ')) { flushParagraph(); list.push(line.slice(2)); continue }
     flushList()
     paragraph.push(line)

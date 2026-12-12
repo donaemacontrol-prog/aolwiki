@@ -2,7 +2,7 @@ import { FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import type { QuestData, SiteTexts, WikiCategory, WikiEntry, WikiSettings } from './types'
 import {
-  EntryRef, RichText, Stars, categoryPath, categoryTitle, entryCover, formatDate, getCategory,
+  EntryRef, LinkedText, RichText, Stars, categoryPath, categoryTitle, entryCover, formatDate, getCategory,
   groupCategories, groupLabel, inferType, parseImages, tagList, typeLabel,
 } from './utils'
 
@@ -299,7 +299,7 @@ export function Releases({ data }: { data: PublicData }) {
   )
 }
 
-function QuestDetails({ quest }: { quest: QuestData }) {
+function QuestDetails({ quest, entries }: { quest: QuestData; entries?: WikiEntry[] }) {
   const rewards: string[] = []
   if (quest.rewardsGold) rewards.push(`${quest.rewardsGold} de ouro`)
   if (quest.rewardsXp) rewards.push(`${quest.rewardsXp} de XP`)
@@ -307,8 +307,8 @@ function QuestDetails({ quest }: { quest: QuestData }) {
   return (
     <div className="quest-details">
       {quest.requirements && <p><strong>Requisitos:</strong> {quest.requirements}</p>}
-      {quest.description && <RichText text={quest.description} />}
-      {quest.howTo && <><h5>Como concluir</h5><RichText text={quest.howTo} /></>}
+      {quest.description && <RichText text={quest.description} entries={entries} />}
+      {quest.howTo && <><h5>Como concluir</h5><RichText text={quest.howTo} entries={entries} /></>}
       {!!quest.items?.length && (
         <>
           <h5>Itens necessários</h5>
@@ -338,7 +338,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   return <section className="article-section"><h2>{title}</h2>{children}</section>
 }
 
-export function ArticleView({ entry, categories }: { entry: WikiEntry; categories: WikiCategory[] }) {
+export function ArticleView({ entry, categories, allEntries }: { entry: WikiEntry; categories: WikiCategory[]; allEntries?: WikiEntry[] }) {
   const meta = entry.metadata ?? {}
   const type = inferType(entry)
   const category = getCategory(categories, entry.category_slug)
@@ -356,10 +356,10 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
   const row = (label: string, value: ReactNode) => { if (value !== undefined && value !== null && value !== '') infoRows.push({ label, value }) }
   row('Tipo', typeLabel(type))
   row('Seção', <Link className="inline-entry-link" to={categoryPath(category)}>{categoryTitle(category)}</Link>)
-  if (meta.npcTitle) row('Título / Cargo', meta.npcTitle)
-  if (meta.faction) row('Facção', meta.faction)
-  if (meta.location) row('Localização', <EntryRef name={meta.location} slug={meta.locationSlug} />)
-  row('Mapa', meta.mapName)
+  if (meta.npcTitle) row('Título / Cargo', <LinkedText text={meta.npcTitle} entries={allEntries} />)
+  if (meta.faction) row('Facção', <LinkedText text={meta.faction} entries={allEntries} />)
+  if (meta.location) row('Localização', meta.locationSlug ? <EntryRef name={meta.location} slug={meta.locationSlug} /> : <LinkedText text={meta.location} entries={allEntries} />)
+  if (meta.mapName) row('Mapa', <LinkedText text={meta.mapName} entries={allEntries} />)
   row('Nível', meta.level)
   row('Faixa de nível', meta.levelRange)
   if (meta.difficulty) row('Dificuldade', <Stars value={meta.difficulty} />)
@@ -367,18 +367,18 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
   row('Ataque', meta.attack)
   row('Defesa', meta.defense)
   row('Dano', meta.damage)
-  row('Atributos', meta.attributes)
+  if (meta.attributes) row('Atributos', <LinkedText text={meta.attributes} entries={allEntries} />)
   row('XP', meta.xp)
   row('Ouro', meta.gold)
-  row('Elemento', meta.element)
-  row('Fraquezas', meta.weaknesses)
-  row('Resistências', meta.resistances)
+  if (meta.element) row('Elemento', <LinkedText text={meta.element} entries={allEntries} />)
+  if (meta.weaknesses) row('Fraquezas', <LinkedText text={meta.weaknesses} entries={allEntries} />)
+  if (meta.resistances) row('Resistências', <LinkedText text={meta.resistances} entries={allEntries} />)
   row('Respawn', meta.respawn)
   row('Nível necessário', meta.levelRequired)
   row('Raridade', meta.rarity)
   row('Preço', meta.price)
   row('Venda', meta.sellback)
-  row('Arma', meta.weapon)
+  if (meta.weapon) row('Arma', <LinkedText text={meta.weapon} entries={allEntries} />)
   row('Dano da arma', meta.weaponDamage)
   row('Modelo de atributos', meta.statModel)
   row('Tipo de local', meta.locationType)
@@ -386,7 +386,7 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
   row('Dono / responsável', meta.owner)
   row('Data do evento', meta.eventDate)
   row('Gênero / versão', meta.gender)
-  for (const field of meta.customFields ?? []) if (field.name && field.value) row(field.name, field.value)
+  for (const field of meta.customFields ?? []) if (field.name && field.value) row(field.name, <LinkedText text={field.value} entries={allEntries} />)
 
   return (
     <article className="wiki-article">
@@ -399,7 +399,7 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
         {entry.content?.trim() ? (
           <details className="skill-item description-item" open>
             <summary><b>+</b><span>Descrição</span></summary>
-            <div className="skill-details article-content"><RichText text={entry.content} /></div>
+            <div className="skill-details article-content"><RichText text={entry.content} entries={allEntries} /></div>
           </details>
         ) : null}
         {infoRows.length > 0 && (
@@ -435,7 +435,7 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
               {meta.dialogue.map((block, i) => (
                 <div className="dialogue-block" key={i}>
                   {block.condition && <small>{block.condition}</small>}
-                  <RichText text={block.text} />
+                  <RichText text={block.text} entries={allEntries} />
                 </div>
               ))}
             </Section>
@@ -461,7 +461,7 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
                       {quest.repeatable && <small>{quest.repeatable}</small>}
                       <b>⌄</b>
                     </summary>
-                    <QuestDetails quest={quest} />
+                    <QuestDetails quest={quest} entries={allEntries} />
                   </details>
                 ))}
               </div>
@@ -476,7 +476,7 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
                   {meta.quest.location && <>Local: {meta.quest.location}.</>}
                 </p>
               )}
-              <QuestDetails quest={{ ...meta.quest, slug: undefined }} />
+              <QuestDetails quest={{ ...meta.quest, slug: undefined }} entries={allEntries} />
               {(meta.previousQuest || meta.nextQuest) && (
                 <p className="quest-chain">
                   {meta.previousQuest && <>← Anterior: <EntryRef name={meta.previousQuest} slug={meta.previousQuestSlug} /> </>}
@@ -494,7 +494,7 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
                     <summary><b>+</b><span>{attack.name}</span>{(attack.damageMin || attack.damageMax) && <small>Dano {attack.damageMin || '?'} – {attack.damageMax || '?'}</small>}</summary>
                     <div className="skill-details">
                       {(attack.damageMin || attack.damageMax) && <p><strong>Dano:</strong> {attack.damageMin || '?'} – {attack.damageMax || '?'}</p>}
-                      {attack.description && <RichText text={attack.description} />}
+                      {attack.description && <RichText text={attack.description} entries={allEntries} />}
                     </div>
                   </details>
                 ))}
@@ -510,7 +510,7 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
                     <summary><b>+</b><span>{skill.name}</span>{skill.cost && <small>{skill.cost}</small>}</summary>
                     <div className="skill-details">
                       {skill.cost && <p><strong>Custo:</strong> {skill.cost}</p>}
-                      {skill.description && <RichText text={skill.description} />}
+                      {skill.description && <RichText text={skill.description} entries={allEntries} />}
                     </div>
                   </details>
                 ))}
@@ -518,9 +518,9 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
             </Section>
           )}
 
-          {meta.behavior && <Section title="Comportamento"><RichText text={meta.behavior} /></Section>}
-          {meta.howToObtain && <Section title="Como obter"><RichText text={meta.howToObtain} /></Section>}
-          {meta.howToReach && <Section title="Como chegar"><RichText text={meta.howToReach} /></Section>}
+          {meta.behavior && <Section title="Comportamento"><RichText text={meta.behavior} entries={allEntries} /></Section>}
+          {meta.howToObtain && <Section title="Como obter"><RichText text={meta.howToObtain} entries={allEntries} /></Section>}
+          {meta.howToReach && <Section title="Como chegar"><RichText text={meta.howToReach} entries={allEntries} /></Section>}
 
           {normalDrops.length > 0 && (
             <Section title="Drops">
@@ -590,10 +590,10 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
             </Section>
           )}
 
-          {meta.specialEffects && <Section title="Efeitos especiais"><RichText text={meta.specialEffects} /></Section>}
+          {meta.specialEffects && <Section title="Efeitos especiais"><RichText text={meta.specialEffects} entries={allEntries} /></Section>}
           {(meta.notes || !!meta.notesList?.length) && (
             <Section title="Notas">
-              {meta.notes && <RichText text={meta.notes} />}
+              {meta.notes && <RichText text={meta.notes} entries={allEntries} />}
               {!!meta.notesList?.length && (
                 <ul className="linked-list">
                   {meta.notesList.map((item, i) => <li key={i}><EntryRef name={item.name} slug={item.slug} />{item.note ? <span className="muted-note"> · {item.note}</span> : null}</li>)}
@@ -601,7 +601,7 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
               )}
             </Section>
           )}
-          {meta.curiosities && <Section title="Curiosidades"><RichText text={meta.curiosities} /></Section>}
+          {meta.curiosities && <Section title="Curiosidades"><RichText text={meta.curiosities} entries={allEntries} /></Section>}
 
           {!!meta.seeAlso?.length && (
             <Section title="Veja também">
@@ -638,7 +638,7 @@ export function EntryPage({ data }: { data: PublicData }) {
         <Link to="/encyclopedia">{groupLabel(category.group)}</Link><span>»</span>
         <Link to={categoryPath(category)}>{categoryTitle(category)}</Link><span>»</span>{entry.title}
       </div>
-      <ArticleView entry={entry} categories={data.categories} />
+      <ArticleView entry={entry} categories={data.categories} allEntries={data.entries} />
     </div>
   )
 }

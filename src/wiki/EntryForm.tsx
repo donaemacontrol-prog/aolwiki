@@ -352,7 +352,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               <EntrySelect entries={locationEntries} value={meta.locationSlug} placeholder="— selecionar localização existente —"
                 onPick={(picked) => updateMeta({ locationSlug: picked?.slug ?? '', location: picked?.title ?? meta.location ?? '' })} />
             </Field>
-            <Field label="Ou nome do local (se ainda não existe)" hint="Ex.: Mogrown">
+            <Field label="Ou nome do local (se ainda não existe)" hint="Ex.: Próximo ao $Mogrown — o $ vira link clicável">
               <input value={meta.location ?? ''} onChange={(e) => updateMeta({ location: e.target.value, locationSlug: locationEntries.some((loc) => loc.title === e.target.value) ? meta.locationSlug : '' })} placeholder="Mogrown" list="location-names" />
               <datalist id="location-names">{locationEntries.map((e) => <option key={e.slug} value={e.title} />)}{coreNames('location').map((name) => <option key={name} value={name} />)}</datalist>
             </Field>
@@ -614,7 +614,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
 
         <details className="form-section" open>
           <summary>Conteúdo, notas e vínculos</summary>
-          <Field label="Descrição e conteúdo" hint="Use ## para título, - para lista e **negrito**. Para linkar outro registro, use os campos de seleção.">
+          <Field label="Descrição e conteúdo" hint="Use ## para título, - para lista, **negrito** e $Nome para linkar outro registro (ex.: $Mogrown, $[Red Fungo]).">
             <textarea rows={9} value={entry.content} onChange={(e) => update({ content: e.target.value })} placeholder="Escreva o conteúdo do registro..." />
           </Field>
           <Field label="Efeitos especiais"><textarea rows={2} value={meta.specialEffects ?? ''} onChange={(e) => updateMeta({ specialEffects: e.target.value })} /></Field>
@@ -651,7 +651,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
         <div className="live-preview">
           <div className="preview-label"><span>PRÉ-VISUALIZAÇÃO AO VIVO</span><i>Infobox, quests e versões como no site</i></div>
           <div className="preview-article">
-            <ArticleView entry={{ ...entry, title: entry.title || 'Título do artigo', metadata: { ...meta, type } }} categories={categories} />
+            <ArticleView entry={{ ...entry, title: entry.title || 'Título do artigo', metadata: { ...meta, type } }} categories={categories} allEntries={allEntries} />
           </div>
         </div>
       )}

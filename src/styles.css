@@ -355,3 +355,6 @@ body { font-size: 17px; line-height: 1.65; }
 .article-photo figcaption { color: var(--muted); font-size: 14px; margin-top: 8px; }
 .article-photo .variation-switcher { margin-top: 14px; }
 .preview-article .wiki-article, .preview-article .article-main { max-width: none; }
+.inline-entry-link { color: var(--gold-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.inline-entry-link:hover { color: var(--blue); }
+.inline-entry-missing { color: inherit; }
