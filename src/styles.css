@@ -282,3 +282,64 @@ body { font-size: 15px; }
   .infobox { max-width: none; }
   .wiki-table { display: block; overflow-x: auto; }
 }
+
+/* ===== Leitura confortavel (desktop + mobile) ===== */
+body { font-size: 17px; line-height: 1.65; }
+.wiki-brand img { height: 62px; width: auto; display: block; }
+.header-inner { min-height: 84px; }
+.footer-logo { height: 44px; width: auto; }
+.top-nav a, .search-trigger { font-size: 13.5px; }
+.sidebar-menu summary { font-size: 16px; }
+.sidebar-menu a { font-size: 14.5px; padding: 5px 0; }
+.breadcrumb { font-size: 14.5px; }
+.wiki-article h1 { font-size: clamp(38px, 5vw, 58px); }
+.article-summary { font-size: 21px; line-height: 1.5; }
+.article-content, .article-section p, .article-section li, .quest-details, .skill-details { font-size: 17.5px; line-height: 1.75; color: #33302a; }
+.article-section > h2 { font-size: 28px; }
+.infobox-title { font-size: 19px; }
+.infobox-rows dt { font-size: 11.5px; }
+.infobox-rows dd { font-size: 15px; }
+.wiki-table { font-size: 15.5px; }
+.wiki-table th, .wiki-table td { padding: 11px 13px; }
+.linked-list li { font-size: 16.5px; padding: 6px 0; }
+.article-sections { max-width: 860px; }
+.aqw-info { margin: 4px 0 22px; display: grid; gap: 7px; }
+.aqw-info > div { display: flex; gap: 10px; flex-wrap: wrap; font-size: 17px; }
+.aqw-info dt { font-weight: 800; color: var(--blue); }
+.aqw-info dd { margin: 0; }
+.skill-accordion { display: grid; gap: 8px; }
+.skill-item { border: 1px solid var(--line); background: var(--paper); }
+.skill-item summary { display: flex; align-items: center; gap: 12px; padding: 15px 17px; cursor: pointer; list-style: none; font-size: 17.5px; font-weight: 700; color: var(--blue); }
+.skill-item summary::-webkit-details-marker { display: none; }
+.skill-item summary b { color: var(--gold-deep); font-size: 22px; line-height: 1; transition: transform .2s ease; }
+.skill-item[open] summary b { transform: rotate(45deg); }
+.skill-item summary small { margin-left: auto; color: var(--muted); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.skill-details { padding: 2px 18px 16px 47px; }
+.skill-details p { margin: 6px 0; }
+.quest-item summary { font-size: 17px; padding: 15px 17px; }
+.entry-list strong { font-size: 19px; }
+.entry-list small, .category-link { font-size: 14.5px; }
+.admin-form label, .image-field-label { font-size: 12px; }
+.admin-form input, .admin-form select, .admin-form textarea { font-size: 16px; padding: 12px; }
+@media (max-width: 860px) {
+  body { font-size: 16.5px; }
+  .header-inner { min-height: 72px; padding: 0 14px; gap: 12px; }
+  .wiki-brand img { height: 50px; }
+  .page-content, .home-content, .admin-page { padding: 34px 17px 70px; }
+  .wiki-article h1 { font-size: 36px; }
+  .article-summary { font-size: 19px; }
+  .article-content, .article-section p, .article-section li, .quest-details, .skill-details { font-size: 17px; line-height: 1.72; }
+  .article-layout { grid-template-columns: 1fr; gap: 20px; }
+  .infobox { order: -1; max-width: none; width: 100%; position: static; }
+  .infobox-image { max-height: 340px; }
+  .infobox-rows > div { grid-template-columns: 130px 1fr; padding: 10px 14px; }
+  .article-sections { max-width: none; }
+  .skill-item summary { font-size: 16.5px; padding: 14px; }
+  .skill-details { padding: 2px 14px 14px; }
+  .wiki-table { font-size: 15px; display: block; overflow-x: auto; }
+  .breadcrumb { font-size: 13.5px; }
+  .sidebar-menu a { font-size: 14px; }
+}
+.login-logo { width: min(280px, 80%); margin: 0 auto 6px; display: block; }
+.hero-logo { position: absolute; z-index: 1; right: 6%; top: 50%; transform: translateY(-50%); width: clamp(260px, 34vw, 520px); filter: drop-shadow(0 18px 34px rgba(0,0,0,.45)); }
+@media (max-width: 860px) { .hero-logo { right: 50%; transform: translate(50%,-50%); top: 26%; width: min(78vw, 380px); opacity: .92; } }

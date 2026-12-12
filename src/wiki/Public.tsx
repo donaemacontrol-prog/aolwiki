@@ -34,7 +34,7 @@ export function Header({ entries, settings, texts }: { entries: WikiEntry[]; set
   return (
     <header className="wiki-header">
       <div className="header-inner">
-        <Link to="/" className="wiki-brand"><img src={settings?.logo_url || '/assets/aol-logo.png'} alt={settings?.site_title || 'Adventure of Liberty'} /></Link>
+        <Link to="/" className="wiki-brand"><img src={settings?.logo_url || 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'} alt={settings?.site_title || 'Adventure of Liberty'} /></Link>
         <nav className="top-nav">
           <NavLink to="/">Início</NavLink>
           <NavLink to="/encyclopedia">Enciclopédia</NavLink>
@@ -118,6 +118,7 @@ export function Layout({ children, data }: { children: ReactNode; data: PublicDa
         <main className="wiki-main">{children}</main>
       </div>
       <footer className="wiki-footer">
+        <img className="footer-logo" src={data.settings?.logo_url || 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'} alt="Adventure of Liberty" />
         <span>{data.texts.footerLeft || `© ${data.settings?.site_title || 'Adventure of Liberty Wiki'}`}</span>
         <span>{data.texts.footerRight || 'Uma enciclopédia construída pela comunidade.'}</span>
       </footer>
@@ -153,7 +154,7 @@ export function Home({ data }: { data: PublicData }) {
             <Link to="/new-releases" className="light-button">{texts.heroButton2 || 'Ver novidades'} <span>→</span></Link>
           </div>
         </div>
-        <div className="hero-sigil">A<span>✦</span></div>
+        <img className="hero-logo" src="https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp" alt="Adventure of Liberty" />
       </section>
       <section className="home-content">
         <div className="section-heading">
@@ -378,6 +379,8 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
   row('Preço', meta.price)
   row('Venda', meta.sellback)
   row('Arma', meta.weapon)
+  row('Dano da arma', meta.weaponDamage)
+  row('Modelo de atributos', meta.statModel)
   row('Tipo de local', meta.locationType)
   row('Acesso / comando', meta.accessCommand)
   row('Dono / responsável', meta.owner)
@@ -394,7 +397,42 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
 
       <div className="article-layout">
         <div className="article-main">
+          {['classe', 'item', 'arma', 'armadura', 'pet', 'loja'].includes(type) && (
+            <dl className="aqw-info">
+              {meta.rarity && <div><dt>Raridade:</dt><dd>{meta.rarity}</dd></div>}
+              {meta.location && <div><dt>Localização:</dt><dd><EntryRef name={meta.location} slug={meta.locationSlug} />{meta.mapName ? <> — {meta.mapName}</> : null}</dd></div>}
+              {meta.price && <div><dt>Preço:</dt><dd>{meta.price}</dd></div>}
+              {meta.sellback && <div><dt>Venda:</dt><dd>{meta.sellback}</dd></div>}
+              {meta.weaponDamage && <div><dt>Dano da arma:</dt><dd>{meta.weaponDamage}</dd></div>}
+              {meta.statModel && <div><dt>Modelo de atributos:</dt><dd>{meta.statModel}</dd></div>}
+            </dl>
+          )}
           {entry.content?.trim() ? <div className="article-content"><RichText text={entry.content} /></div> : null}
+        </div>
+        <aside className="infobox">
+          <div className="infobox-title">{entry.title}</div>
+          {mainImage && <img className="infobox-image" src={mainImage} alt={variations[activeVariation]?.alt || entry.title} />}
+          {variations.length > 1 && (
+            <div className="variation-switcher infobox-variations">
+              <small>VERSÃO</small>
+              <div>
+                {variations.map((variation, i) => (
+                  <button key={`${variation.label}-${i}`} type="button" className={i === activeVariation ? 'active' : ''} onClick={() => setActiveVariation(i)}>
+                    {variation.image && <img src={variation.image} alt="" />}<span>{variation.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {variations.length === 1 && variations[0].label && <p className="infobox-caption">{variations[0].label}</p>}
+          <dl className="infobox-rows">
+            {infoRows.map((info) => (
+              <div key={info.label}><dt>{info.label}</dt><dd>{info.value}</dd></div>
+            ))}
+          </dl>
+        </aside>
+      </div>
+      <div className="article-sections">
 
           {!!meta.dialogue?.length && (
             <Section title="Diálogo">
@@ -454,31 +492,33 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
 
           {!!meta.attacks?.length && (
             <Section title="Ataques">
-              <table className="wiki-table">
-                <thead><tr><th>Ataque</th><th>Dano</th><th>Descrição</th></tr></thead>
-                <tbody>
-                  {meta.attacks.map((attack, i) => (
-                    <tr key={i}>
-                      <td><strong>{attack.name}</strong></td>
-                      <td>{attack.damageMin || attack.damageMax ? `${attack.damageMin || '?'} – ${attack.damageMax || '?'}` : '—'}</td>
-                      <td>{attack.description || ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="skill-accordion">
+                {meta.attacks.map((attack, i) => (
+                  <details key={i} className="skill-item">
+                    <summary><b>+</b><span>{attack.name}</span>{(attack.damageMin || attack.damageMax) && <small>Dano {attack.damageMin || '?'} – {attack.damageMax || '?'}</small>}</summary>
+                    <div className="skill-details">
+                      {(attack.damageMin || attack.damageMax) && <p><strong>Dano:</strong> {attack.damageMin || '?'} – {attack.damageMax || '?'}</p>}
+                      {attack.description && <RichText text={attack.description} />}
+                    </div>
+                  </details>
+                ))}
+              </div>
             </Section>
           )}
 
           {!!meta.skills?.length && (
             <Section title="Habilidades">
-              <table className="wiki-table">
-                <thead><tr><th>Habilidade</th><th>Custo</th><th>Cooldown</th><th>Descrição</th></tr></thead>
-                <tbody>
-                  {meta.skills.map((skill, i) => (
-                    <tr key={i}><td><strong>{skill.name}</strong></td><td>{skill.cost || '—'}</td><td>{skill.cooldown || '—'}</td><td>{skill.description || ''}</td></tr>
-                  ))}
-                </tbody>
-              </table>
+              <div className="skill-accordion">
+                {meta.skills.map((skill, i) => (
+                  <details key={i} className="skill-item">
+                    <summary><b>+</b><span>{skill.name}</span>{skill.cost && <small>{skill.cost}</small>}</summary>
+                    <div className="skill-details">
+                      {skill.cost && <p><strong>Custo:</strong> {skill.cost}</p>}
+                      {skill.description && <RichText text={skill.description} />}
+                    </div>
+                  </details>
+                ))}
+              </div>
             </Section>
           )}
 
@@ -554,7 +594,17 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
             </Section>
           )}
 
-          {meta.notes && <Section title="Notas"><RichText text={meta.notes} /></Section>}
+          {meta.specialEffects && <Section title="Efeitos especiais"><RichText text={meta.specialEffects} /></Section>}
+          {(meta.notes || !!meta.notesList?.length) && (
+            <Section title="Notas">
+              {meta.notes && <RichText text={meta.notes} />}
+              {!!meta.notesList?.length && (
+                <ul className="linked-list">
+                  {meta.notesList.map((item, i) => <li key={i}><EntryRef name={item.name} slug={item.slug} />{item.note ? <span className="muted-note"> · {item.note}</span> : null}</li>)}
+                </ul>
+              )}
+            </Section>
+          )}
           {meta.curiosities && <Section title="Curiosidades"><RichText text={meta.curiosities} /></Section>}
 
           {!!meta.seeAlso?.length && (
@@ -567,30 +617,6 @@ export function ArticleView({ entry, categories }: { entry: WikiEntry; categorie
 
           {tags.length > 0 && <p className="article-tags">{tags.map((tag) => <span key={tag}>{tag}</span>)}</p>}
           {entry.updated_at && <p className="article-updated">Última atualização: {formatDate(entry.updated_at)}</p>}
-        </div>
-
-        <aside className="infobox">
-          <div className="infobox-title">{entry.title}</div>
-          {mainImage && <img className="infobox-image" src={mainImage} alt={variations[activeVariation]?.alt || entry.title} />}
-          {variations.length > 1 && (
-            <div className="variation-switcher infobox-variations">
-              <small>VERSÃO</small>
-              <div>
-                {variations.map((variation, i) => (
-                  <button key={`${variation.label}-${i}`} type="button" className={i === activeVariation ? 'active' : ''} onClick={() => setActiveVariation(i)}>
-                    {variation.image && <img src={variation.image} alt="" />}<span>{variation.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {variations.length === 1 && variations[0].label && <p className="infobox-caption">{variations[0].label}</p>}
-          <dl className="infobox-rows">
-            {infoRows.map((info) => (
-              <div key={info.label}><dt>{info.label}</dt><dd>{info.value}</dd></div>
-            ))}
-          </dl>
-        </aside>
       </div>
     </article>
   )
@@ -612,8 +638,9 @@ export function EntryPage({ data }: { data: PublicData }) {
   return (
     <div className="page-content article-page">
       <div className="breadcrumb">
-        <Link to="/encyclopedia">Enciclopédia</Link><span>/</span>
-        <Link to={categoryPath(category)}>{categoryTitle(category)}</Link><span>/</span>{entry.title}
+        <Link to="/">AOL Wiki</Link><span>»</span>
+        <Link to="/encyclopedia">{groupLabel(category.group)}</Link><span>»</span>
+        <Link to={categoryPath(category)}>{categoryTitle(category)}</Link><span>»</span>{entry.title}
       </div>
       <ArticleView entry={entry} categories={data.categories} />
     </div>

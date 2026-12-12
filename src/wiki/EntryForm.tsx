@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { uploadWikiImage, errorMessage } from './data'
 import { ArticleView } from './Public'
 import {
@@ -12,6 +12,24 @@ export const blankEntry = (): WikiEntry => ({
   title: '', slug: '', category_slug: '', summary: '', content: '', status: 'draft',
   metadata: { type: 'pagina', images: [], variations: [], tags: '' },
 })
+
+// Seleciona um registro que ja existe na Wiki (mostra o nome, guarda o vinculo).
+export function EntrySelect({ entries, value, onPick, placeholder = '— nenhum —' }: {
+  entries: WikiEntry[]
+  value?: string
+  onPick: (entry: WikiEntry | null) => void
+  placeholder?: string
+}) {
+  const sorted = [...entries].sort((a, b) => a.title.localeCompare(b.title))
+  return (
+    <select value={value ?? ''} onChange={(e) => onPick(sorted.find((entry) => entry.slug === e.target.value) ?? null)}>
+      <option value="">{placeholder}</option>
+      {sorted.map((entry) => (
+        <option key={entry.slug} value={entry.slug}>{entry.title}{entry.status === 'draft' ? ' (rascunho)' : ''}</option>
+      ))}
+    </select>
+  )
+}
 
 function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {
   return <label className="form-field"><span>{label}</span>{children}{hint && <small className="field-hint">{hint}</small>}</label>
@@ -135,13 +153,13 @@ function GalleryManager({ entry, updateMeta }: { entry: WikiEntry; updateMeta: (
   )
 }
 
-function QuestFields({ quest, update, entrySlugs }: { quest: QuestData; update: (patch: Partial<QuestData>) => void; entrySlugs: string[] }) {
+function QuestFields({ quest, update, allEntries }: { quest: QuestData; update: (patch: Partial<QuestData>) => void; allEntries: WikiEntry[] }) {
   return (
     <div className="quest-fields">
       <div className="field-grid">
         <Field label="Nome da quest"><input value={quest.name} onChange={(e) => update({ name: e.target.value })} placeholder="Ex.: O Fungo Perdido" /></Field>
-        <Field label="Vincular artigo de quest (slug, opcional)" hint="Se preencher, a página mostra link para o artigo completo.">
-          <input value={quest.slug ?? ''} onChange={(e) => update({ slug: e.target.value })} list="entry-slugs" placeholder="slug-do-artigo" />
+        <Field label="Vincular artigo de quest (opcional)" hint="Se selecionar, a página mostra link para o artigo completo.">
+          <EntrySelect entries={allEntries.filter((e) => inferType(e) === 'quest')} value={quest.slug} onPick={(picked) => update({ slug: picked?.slug ?? '', name: quest.name || picked?.title || '' })} />
         </Field>
         <Field label="Requisitos"><input value={quest.requirements ?? ''} onChange={(e) => update({ requirements: e.target.value })} placeholder="Ex.: Nível 5, completar a quest anterior" /></Field>
         <Field label="Tipo">
@@ -163,7 +181,7 @@ function QuestFields({ quest, update, entrySlugs }: { quest: QuestData; update: 
             <Field label="Item"><input value={item.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
             <Field label="Quantidade"><input value={item.quantity ?? ''} onChange={(e) => patch({ quantity: e.target.value })} placeholder="5" /></Field>
             <Field label="Onde dropa / quem matar"><input value={item.source ?? ''} onChange={(e) => patch({ source: e.target.value })} placeholder="Dropado por Red Fungo" /></Field>
-            <Field label="Slug do item (opcional)"><input value={item.slug ?? ''} onChange={(e) => patch({ slug: e.target.value })} list="entry-slugs" /></Field>
+            <Field label="Vincular item existente"><EntrySelect entries={allEntries} value={item.slug} onPick={(picked) => patch({ slug: picked?.slug ?? '', name: item.name || picked?.title || '' })} /></Field>
           </div>
         )}
       />
@@ -183,18 +201,19 @@ function QuestFields({ quest, update, entrySlugs }: { quest: QuestData; update: 
           <div className="field-grid-3">
             <Field label="Item"><input value={item.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
             <Field label="Quantidade"><input value={item.quantity ?? ''} onChange={(e) => patch({ quantity: e.target.value })} /></Field>
-            <Field label="Slug (opcional)"><input value={item.slug ?? ''} onChange={(e) => patch({ slug: e.target.value })} list="entry-slugs" /></Field>
+            <Field label="Vincular item existente"><EntrySelect entries={allEntries} value={item.slug} onPick={(picked) => patch({ slug: picked?.slug ?? '', name: item.name || picked?.title || '' })} /></Field>
           </div>
         )}
       />
-      <span hidden>{entrySlugs.length}</span>
     </div>
   )
 }
 
-function LinkedEditor({ title, hint, items, onChange, quantityLabel = 'Quantidade' }: {
+function LinkedEditor({ title, hint, items, onChange, quantityLabel = 'Quantidade', allEntries = [], entryTypes }: {
   title: string; hint?: string; items: LinkedRef[]; onChange: (items: LinkedRef[]) => void; quantityLabel?: string
+  allEntries?: WikiEntry[]; entryTypes?: EntryType[]
 }) {
+  const pickable = entryTypes ? allEntries.filter((e) => entryTypes.includes(inferType(e))) : allEntries
   return (
     <ListEditor
       title={title} hint={hint} items={items} onChange={onChange}
@@ -202,8 +221,8 @@ function LinkedEditor({ title, hint, items, onChange, quantityLabel = 'Quantidad
       addLabel={`Adicionar em ${title}`}
       render={(item, patch) => (
         <div className="field-grid">
-          <Field label="Nome"><input value={item.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
-          <Field label="Slug do artigo (opcional)"><input value={item.slug ?? ''} onChange={(e) => patch({ slug: e.target.value })} list="entry-slugs" /></Field>
+          <Field label="Selecionar registro existente"><EntrySelect entries={pickable} value={item.slug} onPick={(picked) => patch({ slug: picked?.slug ?? '', name: picked?.title ?? item.name })} /></Field>
+          <Field label="Nome (ou digite se ainda não existe)"><input value={item.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
           <Field label={quantityLabel}><input value={item.quantity ?? ''} onChange={(e) => patch({ quantity: e.target.value })} /></Field>
           <Field label="Observação"><input value={item.note ?? ''} onChange={(e) => patch({ note: e.target.value })} /></Field>
         </div>
@@ -222,18 +241,15 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
   saving: boolean
 }) {
   const [entry, setEntry] = useState<WikiEntry>(() => ({ ...initial, metadata: { ...initial.metadata } }))
-  const [slugTouched, setSlugTouched] = useState(Boolean(initial.slug))
   const [showPreview, setShowPreview] = useState(true)
   const [autosaveState, setAutosaveState] = useState('')
   const meta = entry.metadata ?? {}
   const type: EntryType = meta.type ?? inferType(entry)
-  const entrySlugs = useMemo(() => allEntries.map((e) => e.slug), [allEntries])
-  const duplicateSlug = entry.slug && allEntries.some((e) => e.slug === entry.slug && e.id !== entry.id)
   const isPublished = initial.status === 'published' && Boolean(initial.id)
 
   const update = (patch: Partial<WikiEntry>) => setEntry((current) => ({ ...current, ...patch }))
   const updateMeta = (patch: Partial<EntryMetadata>) => setEntry((current) => ({ ...current, metadata: { ...current.metadata, ...patch } }))
-  const setTitle = (title: string) => setEntry((current) => ({ ...current, title, slug: slugTouched ? current.slug : slugify(title) }))
+  const setTitle = (title: string) => setEntry((current) => ({ ...current, title, slug: current.id ? current.slug : slugify(title) }))
 
   // Autosave só para rascunho/novo: nunca rebaixa um artigo publicado.
   useEffect(() => {
@@ -273,7 +289,6 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
   return (
     <div className="admin-entry-workspace">
       <form className="admin-form entry-form" onSubmit={(e) => { e.preventDefault(); submit(entry.status) }}>
-        <datalist id="entry-slugs">{entrySlugs.map((slug) => <option key={slug} value={slug} />)}</datalist>
         <div className="form-title">
           <div>
             <span className="eyebrow">ESTÚDIO DE CONTEÚDO</span>
@@ -301,9 +316,6 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
         </div>
         <Field label="Nome do registro"><input value={entry.title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Red Fungo, Mogrown, Guardião das Ruínas" required /></Field>
         <div className="field-grid">
-          <Field label="Slug (endereço da página)" hint={duplicateSlug ? '⚠ Já existe outro artigo com esse slug.' : `/entry/${entry.slug || '...'}`}>
-            <input value={entry.slug} onChange={(e) => { setSlugTouched(true); update({ slug: slugify(e.target.value) }) }} placeholder="gerado do nome" />
-          </Field>
           <Field label="Status">
             <select value={entry.status} onChange={(e) => update({ status: e.target.value as WikiEntry['status'] })}>
               <option value="draft">Rascunho (não aparece no site)</option>
@@ -336,12 +348,13 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
         <details className="form-section" open>
           <summary>Localização e classificação</summary>
           <div className="field-grid">
-            <Field label="Localização principal" hint="Texto livre, ex.: Mogrown">
-              <input value={meta.location ?? ''} onChange={(e) => updateMeta({ location: e.target.value })} placeholder="Mogrown" list="location-names" />
-              <datalist id="location-names">{locationEntries.map((e) => <option key={e.slug} value={e.title} />)}{coreNames('location').map((name) => <option key={name} value={name} />)}</datalist>
+            <Field label="Localização principal" hint="Selecione uma localização já cadastrada na Wiki.">
+              <EntrySelect entries={locationEntries} value={meta.locationSlug} placeholder="— selecionar localização existente —"
+                onPick={(picked) => updateMeta({ locationSlug: picked?.slug ?? '', location: picked?.title ?? meta.location ?? '' })} />
             </Field>
-            <Field label="Vincular artigo da localização (slug)">
-              <input value={meta.locationSlug ?? ''} onChange={(e) => updateMeta({ locationSlug: e.target.value })} list="entry-slugs" placeholder="slug do artigo do local" />
+            <Field label="Ou nome do local (se ainda não existe)" hint="Ex.: Mogrown">
+              <input value={meta.location ?? ''} onChange={(e) => updateMeta({ location: e.target.value, locationSlug: locationEntries.some((loc) => loc.title === e.target.value) ? meta.locationSlug : '' })} placeholder="Mogrown" list="location-names" />
+              <datalist id="location-names">{locationEntries.map((e) => <option key={e.slug} value={e.title} />)}{coreNames('location').map((name) => <option key={name} value={name} />)}</datalist>
             </Field>
             <Field label="Mapa onde fica"><input value={meta.mapName ?? ''} onChange={(e) => updateMeta({ mapName: e.target.value })} placeholder="Nome do mapa / comando" /></Field>
             <Field label="Raridade">
@@ -357,8 +370,8 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
             addLabel="Adicionar localização"
             render={(loc, patch) => (
               <div className="field-grid">
-                <Field label="Local"><input value={loc.name} onChange={(e) => patch({ name: e.target.value })} list="location-names" /></Field>
-                <Field label="Slug do local (opcional)"><input value={loc.slug ?? ''} onChange={(e) => patch({ slug: e.target.value })} list="entry-slugs" /></Field>
+                <Field label="Selecionar localização existente"><EntrySelect entries={locationEntries} value={loc.slug} onPick={(picked) => patch({ slug: picked?.slug ?? '', name: picked?.title ?? loc.name })} /></Field>
+                <Field label="Local (ou digite)"><input value={loc.name} onChange={(e) => patch({ name: e.target.value })} list="location-names" /></Field>
                 <Field label="Tela / área"><input value={loc.screen ?? ''} onChange={(e) => patch({ screen: e.target.value })} placeholder="Ex.: tela 3, perto da ponte" /></Field>
                 <Field label="Quantidade (xN)"><input value={loc.quantity ?? ''} onChange={(e) => patch({ quantity: e.target.value })} placeholder="x4" /></Field>
                 <Field label="Observação"><input value={loc.note ?? ''} onChange={(e) => patch({ note: e.target.value })} /></Field>
@@ -408,7 +421,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
                 <div className="field-grid-3">
                   <Field label="Rótulo"><input value={button.label} onChange={(e) => patch({ label: e.target.value })} placeholder="Quests, Loja, Conversar..." /></Field>
                   <Field label="O que faz"><input value={button.action ?? ''} onChange={(e) => patch({ action: e.target.value })} /></Field>
-                  <Field label="Slug destino (opcional)"><input value={button.slug ?? ''} onChange={(e) => patch({ slug: e.target.value })} list="entry-slugs" /></Field>
+                  <Field label="Destino (registro existente)"><EntrySelect entries={allEntries} value={button.slug} onPick={(picked) => patch({ slug: picked?.slug ?? '' })} /></Field>
                 </div>
               )}
             />
@@ -419,13 +432,13 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               onChange={(quests: QuestData[]) => updateMeta({ quests })}
               newItem={() => ({ name: '', items: [], rewardsItems: [] })}
               addLabel="Adicionar quest ao NPC"
-              render={(quest, patch) => <QuestFields quest={quest} update={patch} entrySlugs={entrySlugs} />}
+              render={(quest, patch) => <QuestFields quest={quest} update={patch} allEntries={allEntries} />}
             />
             <div className="field-grid">
               <Field label="Nome da loja (se vende algo)"><input value={meta.shopName ?? ''} onChange={(e) => updateMeta({ shopName: e.target.value })} /></Field>
-              <Field label="Slug da loja (opcional)"><input value={meta.shopSlug ?? ''} onChange={(e) => updateMeta({ shopSlug: e.target.value })} list="entry-slugs" /></Field>
+              <Field label="Vincular loja existente"><EntrySelect entries={allEntries.filter((e) => inferType(e) === 'loja')} value={meta.shopSlug} onPick={(picked) => updateMeta({ shopSlug: picked?.slug ?? '', shopName: meta.shopName || picked?.title || '' })} /></Field>
             </div>
-            <LinkedEditor title="Itens que vende" items={meta.shopItems ?? []} onChange={(shopItems) => updateMeta({ shopItems })} quantityLabel="Preço" />
+            <LinkedEditor title="Itens que vende" items={meta.shopItems ?? []} onChange={(shopItems) => updateMeta({ shopItems })} quantityLabel="Preço" allEntries={allEntries} />
           </details>
         )}
 
@@ -490,7 +503,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               render={(drop, patch) => (
                 <div className="field-grid-3">
                   <Field label="Item"><input value={drop.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
-                  <Field label="Slug do item (opcional)"><input value={drop.slug ?? ''} onChange={(e) => patch({ slug: e.target.value })} list="entry-slugs" /></Field>
+                  <Field label="Vincular item existente"><EntrySelect entries={allEntries} value={drop.slug} onPick={(picked) => patch({ slug: picked?.slug ?? '', name: drop.name || picked?.title || '' })} /></Field>
                   <Field label="Quantidade"><input value={drop.quantity ?? ''} onChange={(e) => patch({ quantity: e.target.value })} /></Field>
                   <Field label="Chance"><input value={drop.chance ?? ''} onChange={(e) => patch({ chance: e.target.value })} placeholder="Ex.: 10%, garantido" /></Field>
                   <Field label="Temporário durante a quest"><input value={drop.temporaryQuest ?? ''} onChange={(e) => patch({ temporaryQuest: e.target.value })} /></Field>
@@ -507,6 +520,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
             <summary>{typeLabel(type)} — atributos e obtenção</summary>
             <div className="field-grid-3">
               <Field label="Dano"><input value={meta.damage ?? ''} onChange={(e) => updateMeta({ damage: e.target.value })} /></Field>
+              <Field label="Dano da arma"><input value={meta.weaponDamage ?? ''} onChange={(e) => updateMeta({ weaponDamage: e.target.value })} placeholder="Ex.: 75%" /></Field>
               <Field label="Defesa"><input value={meta.defense ?? ''} onChange={(e) => updateMeta({ defense: e.target.value })} /></Field>
               <Field label="Nível necessário"><input value={meta.levelRequired ?? ''} onChange={(e) => updateMeta({ levelRequired: e.target.value })} /></Field>
               <Field label="Preço"><input value={meta.price ?? ''} onChange={(e) => updateMeta({ price: e.target.value })} placeholder="Ex.: 850 moedas" /></Field>
@@ -523,8 +537,12 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
             <summary>Classe — arma, atributos e habilidades</summary>
             <div className="field-grid">
               <Field label="Arma usada"><input value={meta.weapon ?? ''} onChange={(e) => updateMeta({ weapon: e.target.value })} /></Field>
-              <Field label="Preço"><input value={meta.price ?? ''} onChange={(e) => updateMeta({ price: e.target.value })} /></Field>
+              <Field label="Dano da arma"><input value={meta.weaponDamage ?? ''} onChange={(e) => updateMeta({ weaponDamage: e.target.value })} placeholder="Ex.: 75%" /></Field>
+              <Field label="Preço"><input value={meta.price ?? ''} onChange={(e) => updateMeta({ price: e.target.value })} placeholder="Ex.: 200.000 de ouro" /></Field>
+              <Field label="Venda (sellback)"><input value={meta.sellback ?? ''} onChange={(e) => updateMeta({ sellback: e.target.value })} /></Field>
+              <Field label="Modelo de atributos"><input value={meta.statModel ?? ''} onChange={(e) => updateMeta({ statModel: e.target.value })} placeholder="Ex.: Conjurador de Poder" /></Field>
             </div>
+            <Field label="Efeitos especiais"><textarea rows={3} value={meta.specialEffects ?? ''} onChange={(e) => updateMeta({ specialEffects: e.target.value })} placeholder="Ex.: Recupera mana ao acertar um inimigo..." /></Field>
             <Field label="Atributos"><textarea rows={2} value={meta.attributes ?? ''} onChange={(e) => updateMeta({ attributes: e.target.value })} /></Field>
             <Field label="Como obter"><textarea rows={2} value={meta.howToObtain ?? ''} onChange={(e) => updateMeta({ howToObtain: e.target.value })} /></Field>
             <ListEditor
@@ -537,7 +555,6 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
                 <div className="field-grid">
                   <Field label="Nome"><input value={skill.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
                   <Field label="Custo (mana/energia)"><input value={skill.cost ?? ''} onChange={(e) => patch({ cost: e.target.value })} /></Field>
-                  <Field label="Cooldown"><input value={skill.cooldown ?? ''} onChange={(e) => patch({ cooldown: e.target.value })} /></Field>
                   <Field label="Descrição"><input value={skill.description ?? ''} onChange={(e) => patch({ description: e.target.value })} /></Field>
                 </div>
               )}
@@ -558,10 +575,10 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               <Field label="Nome do mapa / comando de acesso"><input value={meta.accessCommand ?? ''} onChange={(e) => updateMeta({ accessCommand: e.target.value })} placeholder="Ex.: /join mogrown" /></Field>
             </div>
             <Field label="Como chegar"><textarea rows={2} value={meta.howToReach ?? ''} onChange={(e) => updateMeta({ howToReach: e.target.value })} /></Field>
-            <LinkedEditor title="Monstros neste local" items={meta.linkedMonsters ?? []} onChange={(linkedMonsters) => updateMeta({ linkedMonsters })} />
-            <LinkedEditor title="NPCs neste local" items={meta.linkedNpcs ?? []} onChange={(linkedNpcs) => updateMeta({ linkedNpcs })} quantityLabel="Tela / área" />
-            <LinkedEditor title="Quests neste local" items={meta.linkedQuests ?? []} onChange={(linkedQuests) => updateMeta({ linkedQuests })} quantityLabel="NPC" />
-            <LinkedEditor title="Lojas neste local" items={meta.linkedShops ?? []} onChange={(linkedShops) => updateMeta({ linkedShops })} quantityLabel="NPC" />
+            <LinkedEditor title="Monstros neste local" items={meta.linkedMonsters ?? []} onChange={(linkedMonsters) => updateMeta({ linkedMonsters })} allEntries={allEntries} entryTypes={['mob', 'boss']} />
+            <LinkedEditor title="NPCs neste local" items={meta.linkedNpcs ?? []} onChange={(linkedNpcs) => updateMeta({ linkedNpcs })} quantityLabel="Tela / área" allEntries={allEntries} entryTypes={['npc']} />
+            <LinkedEditor title="Quests neste local" items={meta.linkedQuests ?? []} onChange={(linkedQuests) => updateMeta({ linkedQuests })} quantityLabel="NPC" allEntries={allEntries} entryTypes={['quest']} />
+            <LinkedEditor title="Lojas neste local" items={meta.linkedShops ?? []} onChange={(linkedShops) => updateMeta({ linkedShops })} quantityLabel="NPC" allEntries={allEntries} entryTypes={['loja']} />
           </details>
         )}
 
@@ -570,16 +587,16 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
             <summary>Quest — requisitos, objetivos e recompensas</summary>
             <div className="field-grid">
               <Field label="NPC que entrega"><input value={meta.questNpc ?? ''} onChange={(e) => updateMeta({ questNpc: e.target.value })} /></Field>
-              <Field label="Slug do NPC (opcional)"><input value={meta.questNpcSlug ?? ''} onChange={(e) => updateMeta({ questNpcSlug: e.target.value })} list="entry-slugs" /></Field>
+              <Field label="Selecionar NPC existente"><EntrySelect entries={allEntries.filter((e) => inferType(e) === 'npc')} value={meta.questNpcSlug} onPick={(picked) => updateMeta({ questNpcSlug: picked?.slug ?? '', questNpc: picked?.title ?? meta.questNpc ?? '' })} /></Field>
               <Field label="Quest anterior"><input value={meta.previousQuest ?? ''} onChange={(e) => updateMeta({ previousQuest: e.target.value })} /></Field>
-              <Field label="Slug da anterior"><input value={meta.previousQuestSlug ?? ''} onChange={(e) => updateMeta({ previousQuestSlug: e.target.value })} list="entry-slugs" /></Field>
+              <Field label="Selecionar quest anterior"><EntrySelect entries={allEntries.filter((e) => inferType(e) === 'quest')} value={meta.previousQuestSlug} onPick={(picked) => updateMeta({ previousQuestSlug: picked?.slug ?? '', previousQuest: picked?.title ?? meta.previousQuest ?? '' })} /></Field>
               <Field label="Próxima quest"><input value={meta.nextQuest ?? ''} onChange={(e) => updateMeta({ nextQuest: e.target.value })} /></Field>
-              <Field label="Slug da próxima"><input value={meta.nextQuestSlug ?? ''} onChange={(e) => updateMeta({ nextQuestSlug: e.target.value })} list="entry-slugs" /></Field>
+              <Field label="Selecionar próxima quest"><EntrySelect entries={allEntries.filter((e) => inferType(e) === 'quest')} value={meta.nextQuestSlug} onPick={(picked) => updateMeta({ nextQuestSlug: picked?.slug ?? '', nextQuest: picked?.title ?? meta.nextQuest ?? '' })} /></Field>
             </div>
             <QuestFields
               quest={meta.quest ?? { name: entry.title }}
               update={(patch) => updateMeta({ quest: { ...(meta.quest ?? { name: entry.title }), ...patch } })}
-              entrySlugs={entrySlugs}
+              allEntries={allEntries}
             />
           </details>
         )}
@@ -591,18 +608,20 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               <Field label="Dono / responsável"><input value={meta.owner ?? ''} onChange={(e) => updateMeta({ owner: e.target.value })} /></Field>
               {type === 'evento' && <Field label="Data / período"><input value={meta.eventDate ?? ''} onChange={(e) => updateMeta({ eventDate: e.target.value })} /></Field>}
             </div>
-            <LinkedEditor title="Itens" items={meta.shopItems ?? []} onChange={(shopItems) => updateMeta({ shopItems })} quantityLabel="Preço" />
+            <LinkedEditor title="Itens" items={meta.shopItems ?? []} onChange={(shopItems) => updateMeta({ shopItems })} quantityLabel="Preço" allEntries={allEntries} />
           </details>
         )}
 
         <details className="form-section" open>
           <summary>Conteúdo, notas e vínculos</summary>
-          <Field label="Descrição e conteúdo" hint="Use ## para título, - para lista, **negrito** e [[slug]] para linkar outro artigo.">
+          <Field label="Descrição e conteúdo" hint="Use ## para título, - para lista e **negrito**. Para linkar outro registro, use os campos de seleção.">
             <textarea rows={9} value={entry.content} onChange={(e) => update({ content: e.target.value })} placeholder="Escreva o conteúdo do registro..." />
           </Field>
+          <Field label="Efeitos especiais"><textarea rows={2} value={meta.specialEffects ?? ''} onChange={(e) => updateMeta({ specialEffects: e.target.value })} /></Field>
           <Field label="Notas"><textarea rows={2} value={meta.notes ?? ''} onChange={(e) => updateMeta({ notes: e.target.value })} /></Field>
+          <LinkedEditor title="Notas clicáveis" hint="Cada nota vira um link na seção Notas (ex.: outra versão da classe, loja necessária)." items={meta.notesList ?? []} onChange={(notesList) => updateMeta({ notesList })} quantityLabel="—" allEntries={allEntries} />
           <Field label="Curiosidades"><textarea rows={2} value={meta.curiosities ?? ''} onChange={(e) => updateMeta({ curiosities: e.target.value })} /></Field>
-          <LinkedEditor title="Veja também" items={meta.seeAlso ?? []} onChange={(seeAlso) => updateMeta({ seeAlso })} quantityLabel="—" />
+          <LinkedEditor title="Veja também" items={meta.seeAlso ?? []} onChange={(seeAlso) => updateMeta({ seeAlso })} quantityLabel="—" allEntries={allEntries} />
           <ListEditor
             title="Campos personalizados"
             hint="Qualquer campo extra que você quiser mostrar na caixa de status da página."
@@ -620,13 +639,12 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
         </details>
 
         <div className="form-actions">
-          <button type="button" className="light-button dark" disabled={saving || Boolean(duplicateSlug)} onClick={() => submit('draft')}>Salvar rascunho</button>
-          <button type="button" className="gold-button" disabled={saving || Boolean(duplicateSlug)} onClick={() => submit('published')}>
+          <button type="button" className="light-button dark" disabled={saving} onClick={() => submit('draft')}>Salvar rascunho</button>
+          <button type="button" className="gold-button" disabled={saving} onClick={() => submit('published')}>
             {saving ? 'Publicando…' : 'Publicar na Wiki'}
           </button>
           <button type="button" className="mini-button" onClick={() => setShowPreview((v) => !v)}>{showPreview ? 'Ocultar prévia' : 'Mostrar prévia'}</button>
         </div>
-        {duplicateSlug && <p className="form-error">Já existe outro artigo com o slug “{entry.slug}”. Troque o slug para publicar.</p>}
       </form>
 
       {showPreview && (

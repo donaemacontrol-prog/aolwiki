@@ -75,6 +75,10 @@ export type EntryMetadata = {
   tags?: string
   gender?: string
   notes?: string
+  notesList?: LinkedRef[]
+  specialEffects?: string
+  statModel?: string
+  weaponDamage?: string
   curiosities?: string
   seeAlso?: LinkedRef[]
   customFields?: CustomField[]

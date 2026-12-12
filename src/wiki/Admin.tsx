@@ -32,6 +32,7 @@ export function WikiLogin() {
   return (
     <div className="login-page">
       <div className="admin-form login-card">
+        <img className="login-logo" src="https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp" alt="Adventure of Liberty" />
         <span className="eyebrow">AOL WIKI</span>
         <h1>Acesso administrativo</h1>
         <p>Entre para criar e publicar páginas do universo Adventure of Liberty.</p>
@@ -114,11 +115,38 @@ export function Admin({ data, reload, permissions, userLabel }: {
   const hasAnyPermission = Object.values(permissions).some(Boolean)
   const sectionAllowed = SECTION_PERMISSION[section] === null || permissions[SECTION_PERMISSION[section]!]
 
+  // O endereco (slug) e gerado sozinho a partir do nome. Se ja existir um
+  // registro com o mesmo endereco, reaproveita o rascunho do mesmo registro
+  // (autosave) ou gera um endereco novo (nome-2, nome-3...) sem dar erro.
+  const resolveSlug = async (entry: WikiEntry): Promise<{ slug: string; existingId?: string }> => {
+    const client = requireSupabase()
+    if (entry.id) return { slug: entry.slug || slugify(entry.title), existingId: entry.id }
+    const base = slugify(entry.title) || 'registro'
+    const { data, error } = await client.from('wiki_entries').select('id, slug, title, status').like('slug', `${base}%`)
+    if (error) throw error
+    const taken = new Map((data ?? []).map((row: { id: string; slug: string; title: string; status: string }) => [row.slug, row]))
+    const same = taken.get(base)
+    if (!same) return { slug: base }
+    if (same.title.trim().toLowerCase() === entry.title.trim().toLowerCase() && same.status === 'draft') {
+      return { slug: base, existingId: same.id }
+    }
+    for (let n = 2; ; n += 1) {
+      const candidate = `${base}-${n}`
+      const row = taken.get(candidate)
+      if (!row) return { slug: candidate }
+      if (row.title.trim().toLowerCase() === entry.title.trim().toLowerCase() && row.status === 'draft') {
+        return { slug: candidate, existingId: row.id }
+      }
+    }
+  }
+
   const saveEntry = async (entry: WikiEntry) => {
     const client = requireSupabase()
+    if (!entry.title.trim() || !entry.category_slug) throw new Error('Preencha nome e seção do registro.')
+    const { slug, existingId } = await resolveSlug(entry)
     const payload = {
       title: entry.title.trim(),
-      slug: entry.slug || slugify(entry.title),
+      slug,
       category_slug: entry.category_slug,
       summary: entry.summary,
       content: entry.content,
@@ -126,9 +154,8 @@ export function Admin({ data, reload, permissions, userLabel }: {
       metadata: entry.metadata ?? {},
       cover_image_url: entry.cover_image_url || null,
     }
-    if (!payload.title || !payload.category_slug) throw new Error('Preencha nome e seção do registro.')
-    if (entry.id) {
-      const { error: updateError } = await client.from('wiki_entries').update(payload).eq('id', entry.id)
+    if (existingId) {
+      const { error: updateError } = await client.from('wiki_entries').update(payload).eq('id', existingId)
       if (updateError) throw updateError
     } else {
       const { error: insertError } = await client.from('wiki_entries').insert(payload)
@@ -149,14 +176,7 @@ export function Admin({ data, reload, permissions, userLabel }: {
 
   const handleAutosave = async (entry: WikiEntry): Promise<string> => {
     // Só rascunhos chegam aqui (o formulário bloqueia autosave de publicado).
-    const client = requireSupabase()
-    const payload = {
-      title: entry.title.trim(), slug: entry.slug || slugify(entry.title), category_slug: entry.category_slug,
-      summary: entry.summary, content: entry.content, status: 'draft' as const,
-      metadata: entry.metadata ?? {}, cover_image_url: entry.cover_image_url || null,
-    }
-    const { error: upsertError } = await client.from('wiki_entries').upsert(payload, { onConflict: 'slug' })
-    if (upsertError) throw upsertError
+    await saveEntry({ ...entry, status: 'draft' })
     return `Rascunho salvo às ${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`
   }
 
