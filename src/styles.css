@@ -358,3 +358,10 @@ body { font-size: 17px; line-height: 1.65; }
 .inline-entry-link { color: var(--gold-deep); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .inline-entry-link:hover { color: var(--blue); }
 .inline-entry-missing { color: inherit; }
+
+.selection-link-bar { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 200; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; max-width: min(96vw, 880px); padding: 12px 14px; background: var(--blue); color: #f4ead2; border: 1px solid var(--gold); box-shadow: 0 18px 44px rgba(20,35,45,.35); }
+.selection-link-text { font-size: 14px; font-weight: 700; }
+.selection-link-bar select, .selection-link-bar input { padding: 9px 10px; border: 1px solid var(--line); background: #fffdf8; color: var(--ink); font-size: 14px; max-width: 240px; }
+.selection-link-bar .mini-button { background: var(--gold); border-color: var(--gold); color: #fff9ed; }
+.selection-link-bar .mini-button:disabled { opacity: .45; cursor: not-allowed; }
+@media (max-width: 860px) { .selection-link-bar { bottom: 12px; padding: 10px; } .selection-link-bar select, .selection-link-bar input { max-width: 42vw; } }

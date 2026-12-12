@@ -231,6 +231,68 @@ function LinkedEditor({ title, hint, items, onChange, quantityLabel = 'Quantidad
   )
 }
 
+
+// Barrinha que aparece ao selecionar texto em qualquer campo: transforma a
+// selecao em link para um registro existente da Wiki ou para uma URL.
+export function SelectionLinkBar({ entries }: { entries: WikiEntry[] }) {
+  const [target, setTarget] = useState<{ el: HTMLTextAreaElement | HTMLInputElement; start: number; end: number; text: string } | null>(null)
+  const [url, setUrl] = useState('')
+  const [pick, setPick] = useState('')
+
+  useEffect(() => {
+    const check = () => {
+      const el = document.activeElement
+      if (!(el instanceof HTMLTextAreaElement) && !(el instanceof HTMLInputElement)) return
+      if (el instanceof HTMLInputElement && !['text', 'search', ''].includes(el.type)) return
+      const start = el.selectionStart ?? 0
+      const end = el.selectionEnd ?? 0
+      if (end > start) setTarget({ el, start, end, text: el.value.slice(start, end) })
+    }
+    document.addEventListener('mouseup', check)
+    document.addEventListener('keyup', check)
+    return () => { document.removeEventListener('mouseup', check); document.removeEventListener('keyup', check) }
+  }, [])
+
+  if (!target) return null
+  const sorted = [...entries].sort((a, b) => a.title.localeCompare(b.title))
+
+  const replace = (replacement: string) => {
+    const { el, start, end } = target
+    const next = el.value.slice(0, start) + replacement + el.value.slice(end)
+    const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value')?.set
+    setter?.call(el, next)
+    el.dispatchEvent(new Event('input', { bubbles: true }))
+    el.focus()
+    el.setSelectionRange(start, start + replacement.length)
+    setTarget(null); setUrl(''); setPick('')
+  }
+  const linkEntry = () => {
+    const entry = sorted.find((e) => e.slug === pick)
+    if (!entry) return
+    replace(entry.title === target.text ? `$[${entry.title}]` : `[[${entry.slug}|${target.text}]]`)
+  }
+  const linkUrl = () => {
+    const href = url.trim()
+    if (!href) return
+    replace(`[${target.text}](${href.startsWith('http') || href.startsWith('/') ? href : `https://${href}`})`)
+  }
+
+  return (
+    <div className="selection-link-bar" onMouseDown={(e) => e.stopPropagation()}>
+      <span className="selection-link-text">Linkar “{target.text.length > 28 ? `${target.text.slice(0, 28)}…` : target.text}”:</span>
+      <select value={pick} onChange={(e) => setPick(e.target.value)}>
+        <option value="">Registro existente da Wiki…</option>
+        {sorted.map((entry) => <option key={entry.slug} value={entry.slug}>{entry.title}{entry.status === 'draft' ? ' (rascunho)' : ''}</option>)}
+      </select>
+      <button type="button" className="mini-button" disabled={!pick} onClick={linkEntry}>Linkar registro</button>
+      <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="ou cole um link (https://...)" />
+      <button type="button" className="mini-button" disabled={!url.trim()} onClick={linkUrl}>Linkar URL</button>
+      <button type="button" className="mini-button" onClick={() => replace(`**${target.text}**`)}>Negrito</button>
+      <button type="button" className="mini-button danger" title="Fechar" onClick={() => setTarget(null)}>✕</button>
+    </div>
+  )
+}
+
 export function EntryForm({ initial, categories, coreOptions, allEntries, onSubmit, onAutosave, saving }: {
   initial: WikiEntry
   categories: WikiCategory[]
@@ -288,6 +350,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
 
   return (
     <div className="admin-entry-workspace">
+      <SelectionLinkBar entries={allEntries} />
       <form className="admin-form entry-form" onSubmit={(e) => { e.preventDefault(); submit(entry.status) }}>
         <div className="form-title">
           <div>

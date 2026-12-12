@@ -1,7 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { errorMessage, requireSupabase, storagePathFromUrl, uploadWikiImage } from './data'
-import { EntryForm, ImageField, blankEntry } from './EntryForm'
+import { EntryForm, ImageField, SelectionLinkBar, blankEntry } from './EntryForm'
 import type { PublicData } from './Public'
 import {
   permissionsFromProfile, permissionsToProfile,
@@ -221,6 +221,7 @@ export function Admin({ data, reload, permissions, userLabel }: {
 
   return (
     <div className="admin-page">
+      <SelectionLinkBar entries={visibleEntries} />
       <div className="admin-heading">
         <div>
           <span className="eyebrow">CENTRAL ADMINISTRATIVA</span>
