@@ -723,7 +723,15 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
     logo_url: data.settings?.logo_url ?? '',
     accent_color: data.settings?.accent_color ?? '#9a6a24',
   })
-  const [texts, setTexts] = useState<SiteTexts>({ ...data.texts })
+  const [texts, setTexts] = useState<SiteTexts>(() => ({
+    ...data.texts,
+    menuItems: data.texts.menuItems?.length ? data.texts.menuItems : [
+      { label: 'Início', url: '/', visible: true },
+      { label: 'Enciclopédia', url: '/encyclopedia', visible: true },
+      { label: 'Novidades', url: '/new-releases', visible: true },
+      { label: data.texts.mainSiteLabel || 'Site Oficial', url: data.texts.mainSiteUrl || 'https://adventureofliberty.com/', visible: true },
+    ],
+  }))
   const [editingMenuIndex, setEditingMenuIndex] = useState<number | null>(null)
   const [menuItemBackup, setMenuItemBackup] = useState<string>('')
   const [busy, setBusy] = useState(false)
@@ -820,7 +828,7 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
 
         <fieldset className="list-editor">
           <legend>Menu principal (edição total)</legend>
-          <p className="form-help">Itens do menu do topo e do hambúrguer no celular. Deixe a lista vazia para usar o padrão traduzido (Início, Enciclopédia, Novidades, Site Oficial). URL começando com / é página da Wiki; https:// abre fora.</p>
+          <p className="form-help">Itens do menu do topo e do hambúrguer no celular. Clique em Editar para mexer em um item por vez. URL começando com / é página da Wiki; https:// abre fora.</p>
           {(texts.menuItems ?? []).map((item, index) => (
             <div className="list-editor-row" key={index}>
               {editingMenuIndex === index ? (
@@ -860,14 +868,6 @@ function AppearanceManager({ data, allEntries, refresh, notify, fail }: {
           ))}
           <div className="form-actions">
             <button type="button" className="mini-button" onClick={() => { const items = [...(texts.menuItems ?? []), { label: '', url: '/', visible: true }]; setTexts({ ...texts, menuItems: items }); setMenuItemBackup(JSON.stringify(items[items.length - 1])); setEditingMenuIndex(items.length - 1) }}>+ Adicionar item ao menu</button>
-            {!(texts.menuItems?.length) && (
-              <button type="button" className="mini-button" onClick={() => setTexts({ ...texts, menuItems: [
-                { label: 'Início', url: '/', visible: true },
-                { label: 'Enciclopédia', url: '/encyclopedia', visible: true },
-                { label: 'Novidades', url: '/new-releases', visible: true },
-                { label: 'Site Oficial', url: 'https://adventureofliberty.com/', visible: true },
-              ] })}>Começar do padrão</button>
-            )}
           </div>
           <div className="field-grid">
             <label>Fonte do menu
