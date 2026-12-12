@@ -433,7 +433,7 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
   const [form, setForm] = useState<WikiCategory>({ title: '', slug: '', group: 'Mundo', description: '', sort_order: 999 })
   const [busy, setBusy] = useState(false)
   const groups = groupCategories(categories)
-  const groupNames = [...new Set([...groups.map((g) => g.title), 'Mundo', 'Itens', 'Outras informações'])]
+  const groupNames = [...new Set([...groups.map((g) => g.title), 'Mundo', 'Itens'])]
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -482,7 +482,7 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
         <p className="form-help">Categoria nova aparece automaticamente na lateral, na Enciclopédia e na home — sem mexer em código.</p>
         <label>Título<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
         <label>Slug<input value={form.slug} onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })} placeholder="Gerado automaticamente" /></label>
-        <label>Grupo<input value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} list="category-groups" placeholder="Mundo, Itens, Outras informações ou um grupo novo" />
+        <label>Grupo<input value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} list="category-groups" placeholder="Mundo, Itens ou um grupo novo" />
           <datalist id="category-groups">{groupNames.map((g) => <option key={g} value={g} />)}</datalist>
         </label>
         <label>Ordem<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>

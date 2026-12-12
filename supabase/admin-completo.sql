@@ -35,3 +35,9 @@ grant select, insert, update, delete on public.wiki_admins, public.wiki_categori
 grant select on public.wiki_categories, public.wiki_entries, public.wiki_settings, public.wiki_media, public.wiki_core_options to anon;
 grant select, insert, update, delete on public.wiki_categories, public.wiki_entries, public.wiki_settings, public.wiki_media, public.wiki_core_options, public.wiki_team_profiles to authenticated;
 grant select on public.wiki_admins, public.wiki_roles to authenticated;
+
+-- 5) Secoes removidas a pedido do Kaue (2026-12-12), incluindo o grupo
+--    "Outras informacoes" inteiro.
+delete from public.wiki_categories
+where slug in ('book-of-lore','wars','merge-shops','mini-games','enhancements','housing','houses','grounds','wall-items','battle-pets','map-of-lore','chaos','cutscene-scripts')
+   or "group" = 'Other Info';
