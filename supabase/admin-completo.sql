@@ -29,3 +29,9 @@ create policy "wiki admins manage team profiles" on public.wiki_team_profiles
 
 -- 3) Permissoes do service_role (acesso direto do Oz ao banco da Wiki)
 grant select, insert, update, delete on public.wiki_admins, public.wiki_categories, public.wiki_core_options, public.wiki_entries, public.wiki_media, public.wiki_roles, public.wiki_settings, public.wiki_team_profiles to service_role;
+
+-- 4) Permissoes de tabela (sem isso, anon/authenticated recebem
+--    "permission denied for table" mesmo com as politicas RLS certas).
+grant select on public.wiki_categories, public.wiki_entries, public.wiki_settings, public.wiki_media, public.wiki_core_options to anon;
+grant select, insert, update, delete on public.wiki_categories, public.wiki_entries, public.wiki_settings, public.wiki_media, public.wiki_core_options, public.wiki_team_profiles to authenticated;
+grant select on public.wiki_admins, public.wiki_roles to authenticated;
