@@ -203,3 +203,29 @@ export function CoreBadge({ name, kind, coreOptions }: { name?: string; kind: st
 export function sortPtBr<T>(items: T[], getName: (item: T) => string): T[] {
   return [...items].sort((a, b) => getName(a).localeCompare(getName(b), 'pt-BR', { sensitivity: 'base', numeric: true }))
 }
+
+// Subgrupos dentro de Itens: corpo sem armas em Armaduras, armas em Armas,
+// Drops/Classes/Itens Diversos/Pets separados.
+export const ITEM_SUBGROUPS: { title: string; slugs: string[] }[] = [
+  { title: 'Armaduras', slugs: ['armors', 'capes-back-items', 'helmets-hoods', 'necklaces'] },
+  { title: 'Armas', slugs: ['weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'polearms', 'rifles', 'staffs', 'swords', 'wands', 'whips'] },
+  { title: 'Drops', slugs: ['floor-items'] },
+  { title: 'Classes', slugs: ['classes'] },
+  { title: 'Itens Diversos', slugs: ['misc-items', 'use-items'] },
+  { title: 'Pets', slugs: ['pets'] },
+]
+export function itemSubgroups(categories: WikiCategory[]): { title: string; categories: WikiCategory[] }[] {
+  const bySlug = new Map(categories.map((c) => [c.slug, c]))
+  const used = new Set<string>()
+  const groups = ITEM_SUBGROUPS.map((sub) => {
+    const cats = sub.slugs.map((slug) => bySlug.get(slug)).filter((c): c is WikiCategory => Boolean(c))
+    cats.forEach((c) => used.add(c.slug))
+    return { title: sub.title, categories: cats }
+  }).filter((g) => g.categories.length)
+  const rest = categories.filter((c) => !used.has(c.slug))
+  if (rest.length) groups.push({ title: 'Outros', categories: rest })
+  return groups
+}
+export function isItemsGroup(group: { slug: string; title: string }): boolean {
+  return group.slug === 'items' || group.title === 'Itens' || group.title === 'Items'
+}

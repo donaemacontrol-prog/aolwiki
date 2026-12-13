@@ -5,7 +5,7 @@ import { LANGS, setLang, t, useLang } from './i18n'
 import { useTranslatedEntry } from './translate'
 import {
   CoreBadge, EntryRef, LinkedText, RichText, Stars, categoryPath, categoryTitle, entryCover, formatDate, getCategory,
-  groupCategories, groupLabel, inferType, sortPtBr, parseImages, tagList, typeLabel,
+  groupCategories, groupLabel, inferType, isItemsGroup, itemSubgroups, sortPtBr, parseImages, tagList, typeLabel,
 } from './utils'
 
 export type PublicData = {
@@ -111,7 +111,18 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
             {groups.map((group) => (
               <details key={group.slug}>
                 <summary>{group.title}<span>⌄</span></summary>
-                <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
+                {isItemsGroup(group) ? (
+                  <div className="sidebar-subgroups">
+                    {itemSubgroups(group.categories).map((sub) => (
+                      <details key={sub.title} className="sidebar-subgroup">
+                        <summary>{sub.title}<span>⌄</span></summary>
+                        <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
+                      </details>
+                    ))}
+                  </div>
+                ) : (
+                  <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
+                )}
               </details>
             ))}
           </div>
@@ -171,7 +182,18 @@ function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts:
         {groups.map((group) => (
           <details key={group.slug}>
             <summary>{group.title}<span>⌄</span></summary>
-            <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
+            {isItemsGroup(group) ? (
+              <div className="sidebar-subgroups">
+                {itemSubgroups(group.categories).map((sub) => (
+                  <details key={sub.title} className="sidebar-subgroup">
+                    <summary>{sub.title}<span>⌄</span></summary>
+                    <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
+                  </details>
+                ))}
+              </div>
+            ) : (
+              <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
+            )}
           </details>
         ))}
       </div>
@@ -300,15 +322,32 @@ export function Encyclopedia({ data }: { data: PublicData }) {
             <div className="encyclopedia-banner" style={{ backgroundImage: `url(${GROUP_BANNERS[index % GROUP_BANNERS.length]})` }}>
               <span>0{index + 1}</span><h2>{group.title}</h2>
             </div>
-            <div className="category-grid">
-              {(order === 'padrao' ? group.categories : order === 'az'
-                ? sortPtBr(group.categories, (c) => categoryTitle(c, lang))
-                : sortPtBr(group.categories, (c) => categoryTitle(c, lang)).reverse()).map((category) => (
-                <Link className="category-link" key={category.slug} to={categoryPath(category)}>
-                  <span>{categoryTitle(category, lang)}{countFor(category.slug) > 0 && <small className="category-count">{countFor(category.slug)}</small>}</span><b>→</b>
-                </Link>
-              ))}
-            </div>
+            {isItemsGroup(group) ? (
+              itemSubgroups(group.categories).map((sub) => (
+                <div key={sub.title} className="encyclopedia-subgroup">
+                  <h3>{sub.title}</h3>
+                  <div className="category-grid">
+                    {(order === 'padrao' ? sub.categories : order === 'az'
+                      ? sortPtBr(sub.categories, (c) => categoryTitle(c, lang))
+                      : sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).reverse()).map((category) => (
+                      <Link className="category-link" key={category.slug} to={categoryPath(category)}>
+                        <span>{categoryTitle(category, lang)}{countFor(category.slug) > 0 && <small className="category-count">{countFor(category.slug)}</small>}</span><b>→</b>
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="category-grid">
+                {(order === 'padrao' ? group.categories : order === 'az'
+                  ? sortPtBr(group.categories, (c) => categoryTitle(c, lang))
+                  : sortPtBr(group.categories, (c) => categoryTitle(c, lang)).reverse()).map((category) => (
+                  <Link className="category-link" key={category.slug} to={categoryPath(category)}>
+                    <span>{categoryTitle(category, lang)}{countFor(category.slug) > 0 && <small className="category-count">{countFor(category.slug)}</small>}</span><b>→</b>
+                  </Link>
+                ))}
+              </div>
+            )}
           </section>
         ))}
       </div>

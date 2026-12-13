@@ -531,3 +531,9 @@ img { max-width: 100%; }
 .hero-actions .gold-button { min-height: 36px; padding: 8px 14px; font-size: 11px; }
 .hero-logo-small { position: absolute; right: clamp(18px,5vw,64px); top: 50%; transform: translateY(-50%); height: 118px; width: auto; max-width: 34vw; object-fit: contain; filter: drop-shadow(0 8px 18px rgba(0,0,0,.4)); pointer-events: none; }
 @media (max-width: 640px) { .hero-logo-small { height: 76px; right: 14px; opacity: .95; } .hero-copy { max-width: 68%; } }
+.sidebar-subgroups { display: grid; gap: 2px; padding: 8px 0 2px 8px; }
+.sidebar-subgroup { border-bottom: 0 !important; padding: 7px 0 !important; }
+.sidebar-subgroup summary { font-size: 13.5px !important; }
+.sidebar-subgroup > div { padding-left: 10px; }
+.encyclopedia-subgroup h3 { color: var(--blue); font: 600 21px Cinzel, serif; margin: 24px 0 12px; }
+.mobile-groups .sidebar-subgroup summary { font-size: 15.5px !important; }
