@@ -193,7 +193,6 @@ export function Layout({ children, data }: { children: ReactNode; data: PublicDa
         <main className="wiki-main">{children}</main>
       </div>
       <footer className="wiki-footer">
-        <img className="footer-logo" src={data.settings?.logo_url || 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'} alt="Adventure of Liberty" />
         <span>{data.texts.footerLeft || `© ${data.settings?.site_title || 'Adventure of Liberty Wiki'}`}</span>
         <span>{data.texts.footerRight || t(lang, 'footerRight')}</span>
       </footer>
