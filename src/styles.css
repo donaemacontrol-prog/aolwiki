@@ -544,3 +544,5 @@ img { max-width: 100%; }
 .category-page-title .category-icon { width: 46px; height: 46px; }
 .category-row-name { display: inline-flex; align-items: center; }
 .sidebar-menu a, .mobile-groups a { display: flex; align-items: center; }
+.encyclopedia-group-icon { width: 40px; height: 40px; }
+.sidebar-menu summary > span:first-child, .mobile-groups summary > span:first-child { display: inline-flex; align-items: center; }

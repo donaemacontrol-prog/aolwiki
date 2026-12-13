@@ -57,7 +57,8 @@ export type NpcButton = { label: string; action?: string; slug?: string }
 export type MenuItem = { label: string; url: string; visible?: boolean; font?: string; color?: string; hoverColor?: string; bg?: string; discord?: boolean }
 export type SiteTexts = {
   menuItems?: MenuItem[]
-  itemSubgroups?: { title: string; slugs: string[] }[]
+  itemSubgroups?: { title: string; slugs: string[]; icon?: string }[]
+  groupIcons?: Record<string, string>
   menuFont?: string
   menuColor?: string
   menuBg?: string

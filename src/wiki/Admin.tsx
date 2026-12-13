@@ -743,7 +743,7 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
       { label: data.texts.discordLabel || 'AOL Oficial', url: data.texts.discordUrl || 'https://discord.gg/CAfmBDkgA', visible: true, discord: true },
     ],
   }))
-  const [subgroups, setSubgroups] = useState<{ title: string; slugs: string[] }[]>(() =>
+  const [subgroups, setSubgroups] = useState<{ title: string; slugs: string[]; icon?: string }[]>(() =>
     data.texts.itemSubgroups?.length ? data.texts.itemSubgroups : ITEM_SUBGROUPS.map((g) => ({ title: g.title, slugs: [...g.slugs] })))
   const [editingSubgroup, setEditingSubgroup] = useState<number | null>(null)
   const [editingMenuIndex, setEditingMenuIndex] = useState<number | null>(null)
@@ -854,6 +854,15 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
           <label className="checkbox-field"><input type="checkbox" checked={texts.langVisible !== false} onChange={(e) => setTexts({ ...texts, langVisible: e.target.checked })} /> Mostrar seletor de idioma (PT-BR, EN-US, ES, PH)</label>
       </fieldset>
       <fieldset className="list-editor">
+        <legend>Ícones dos grupos (Mundo, Itens...)</legend>
+        <p className="form-help">Ícone upado para cada grupo principal do menu lateral e da Enciclopédia.</p>
+        <div className="field-grid">
+          {groupCategories(data.categories).map((group) => (
+            <ImageField key={group.slug} label={`Ícone de ${group.title}`} value={texts.groupIcons?.[group.slug] ?? ''} onChange={(url) => setTexts({ ...texts, groupIcons: { ...(texts.groupIcons ?? {}), [group.slug]: url } })} folder="icons" />
+          ))}
+        </div>
+      </fieldset>
+      <fieldset className="list-editor">
         <legend>Dropdowns de Itens (Armaduras, Armas, Drops, Classes, Pets...)</legend>
         <p className="form-help">Grupos que aparecem dentro de Itens no menu lateral, no hambúrguer e na Enciclopédia. Edite um grupo por vez: nome do dropdown e quais seções entram nele.</p>
         {subgroups.map((sub, index) => (
@@ -861,6 +870,7 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
             {editingSubgroup === index ? (
               <div className="list-editor-fields">
                 <label>Nome do dropdown<input autoFocus value={sub.title} onChange={(e) => setSubgroups(subgroups.map((g, i) => i === index ? { ...g, title: e.target.value } : g))} /></label>
+                <ImageField label="Ícone do dropdown (imagem upada)" value={sub.icon ?? ''} onChange={(url) => setSubgroups(subgroups.map((g, i) => i === index ? { ...g, icon: url || undefined } : g))} folder="icons" />
                 <div className="subgroup-cats">
                   {data.categories.filter((c) => c.group === 'Items' || c.group === 'Itens').map((category) => (
                     <label key={category.slug} className="checkbox-field">
@@ -878,7 +888,7 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
             ) : (
               <>
                 <div className="list-editor-fields">
-                  <strong>{sub.title}</strong>
+                  <strong>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</strong>
                   <small className="menu-item-summary">{sub.slugs.map((slug) => { const cat = data.categories.find((c) => c.slug === slug); return cat ? categoryTitle(cat) : slug }).join(' · ') || 'nenhuma seção'}</small>
                 </div>
                 <div className="list-editor-actions">

@@ -110,12 +110,12 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
           <div className="mobile-groups">
             {groups.map((group) => (
               <details key={group.slug}>
-                <summary>{group.title}<span>⌄</span></summary>
+                <summary><span>{texts.groupIcons?.[group.slug] && <img className="category-icon" src={texts.groupIcons[group.slug]} alt="" />}{group.title}</span><span>⌄</span></summary>
                 {isItemsGroup(group) ? (
                   <div className="sidebar-subgroups">
                     {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                       <details key={sub.title} className="sidebar-subgroup">
-                        <summary>{sub.title}<span>⌄</span></summary>
+                        <summary><span>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</span><span>⌄</span></summary>
                         <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                       </details>
                     ))}
@@ -185,12 +185,12 @@ function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts:
       <div className="sidebar-menu">
         {groups.map((group) => (
           <details key={group.slug}>
-            <summary>{group.title}<span>⌄</span></summary>
+            <summary><span>{texts.groupIcons?.[group.slug] && <img className="category-icon" src={texts.groupIcons[group.slug]} alt="" />}{group.title}</span><span>⌄</span></summary>
             {isItemsGroup(group) ? (
               <div className="sidebar-subgroups">
                 {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                   <details key={sub.title} className="sidebar-subgroup">
-                    <summary>{sub.title}<span>⌄</span></summary>
+                    <summary><span>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</span><span>⌄</span></summary>
                     <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                   </details>
                 ))}
@@ -324,12 +324,12 @@ export function Encyclopedia({ data }: { data: PublicData }) {
         {groups.map((group, index) => (
           <section id={group.slug} className="encyclopedia-group" key={group.slug}>
             <div className="encyclopedia-banner" style={{ backgroundImage: `url(${GROUP_BANNERS[index % GROUP_BANNERS.length]})` }}>
-              <span>0{index + 1}</span><h2>{group.title}</h2>
+              <span>0{index + 1}</span>{data.texts.groupIcons?.[group.slug] && <img className="category-icon encyclopedia-group-icon" src={data.texts.groupIcons[group.slug]} alt="" />}<h2>{group.title}</h2>
             </div>
             {isItemsGroup(group) ? (
               itemSubgroups(group.categories, data.texts.itemSubgroups).map((sub) => (
                 <div key={sub.title} className="encyclopedia-subgroup">
-                  <h3>{sub.title}</h3>
+                  <h3>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</h3>
                   <div className="category-grid">
                     {(order === 'padrao' ? sub.categories : order === 'az'
                       ? sortPtBr(sub.categories, (c) => categoryTitle(c, lang))
