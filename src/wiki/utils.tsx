@@ -13,7 +13,7 @@ export const taxonomy = [
 ]
 const legacySlugs = [
   ['events', 'factions', 'game-menu', 'locations', 'monsters', 'npcs', 'quests', 'the-story', 'shops', 'hair-shops'],
-  ['armors', 'capes-back-items', 'classes', 'helmets-hoods', 'floor-items', 'misc-items', 'use-items', 'necklaces', 'weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'rifles', 'staffs', 'swords', 'wands', 'whips', 'pets'],
+  ['armors', 'capes', 'back-items', 'classes', 'helmets', 'hoods', 'boots', 'gloves', 'pauldrons', 'floor-items', 'misc-items', 'use-items', 'necklaces', 'weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'rifles', 'staffs', 'swords', 'wands', 'whips', 'pets'],
 ]
 export const flatCategories: WikiCategory[] = taxonomy.flatMap((group, groupIndex) =>
   group.items.map((title, itemIndex) => ({ title, slug: legacySlugs[groupIndex][itemIndex], group: group.title, description: '', sort_order: groupIndex * 100 + itemIndex })),
@@ -26,7 +26,7 @@ export function groupLabel(group: string, lang: Lang = 'pt') {
 }
 const localizedCategoryTitles: Record<string, string> = {
   events: 'Eventos', factions: 'Facções', 'game-menu': 'Menu do Jogo', locations: 'Localizações', monsters: 'Monstros', npcs: 'NPCs', quests: 'Missões', 'the-story': 'A História', shops: 'Lojas', 'hair-shops': 'Lojas de Cabelo',
-  armors: 'Armaduras', 'capes-back-items': 'Capas e Costas', classes: 'Classes', 'helmets-hoods': 'Elmos e Capuzes', 'floor-items': 'Drops', 'misc-items': 'Itens Diversos', 'use-items': 'Itens de Consumo', necklaces: 'Colares', weapons: 'Armas', axes: 'Machados', bows: 'Arcos', daggers: 'Adagas', gauntlets: 'Manoplas', guns: 'Armas de Fogo', handguns: 'Pistolas', maces: 'Maças', rifles: 'Rifles', staffs: 'Cajados', swords: 'Espadas', wands: 'Varinhas', whips: 'Chicotes', pets: 'Pets',
+  armors: 'Armaduras', capes: 'Capas', 'back-items': 'Costas', classes: 'Classes', helmets: 'Elmos', hoods: 'Capuzes', boots: 'Botas', gloves: 'Luvas', pauldrons: 'Ombreiras', 'floor-items': 'Drops', 'misc-items': 'Itens Diversos', 'use-items': 'Itens de Consumo', necklaces: 'Colares', weapons: 'Armas', axes: 'Machados', bows: 'Arcos', daggers: 'Adagas', gauntlets: 'Manoplas', guns: 'Armas de Fogo', handguns: 'Pistolas', maces: 'Maças', rifles: 'Rifles', staffs: 'Cajados', swords: 'Espadas', wands: 'Varinhas', whips: 'Chicotes', pets: 'Pets',
 }
 export function categoryTitle(category: WikiCategory, lang: Lang = 'pt') {
   return CATEGORY_I18N[category.slug]?.[lang] ?? localizedCategoryTitles[category.slug] ?? category.title
@@ -70,7 +70,7 @@ export function inferType(entry: WikiEntry): EntryType {
   if (slug === 'classes') return 'classe'
   if (slug.includes('shop') || slug === 'lojas') return 'loja'
   if (['weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'rifles', 'staffs', 'swords', 'wands', 'whips', 'pets'].includes(slug)) return 'arma'
-  if (['armors', 'capes-back-items', 'helmets-hoods'].includes(slug)) return 'armadura'
+  if (['armors', 'capes', 'back-items', 'helmets', 'hoods', 'boots', 'gloves', 'pauldrons', 'necklaces'].includes(slug)) return 'armadura'
   if (slug === 'events') return 'evento'
   if (slug === 'pets') return 'pet'
   return 'pagina'
@@ -207,7 +207,7 @@ export function sortPtBr<T>(items: T[], getName: (item: T) => string): T[] {
 // Subgrupos dentro de Itens: corpo sem armas em Armaduras, armas em Armas,
 // Drops/Classes/Itens Diversos/Pets separados.
 export const ITEM_SUBGROUPS: { title: string; slugs: string[] }[] = [
-  { title: 'Armaduras', slugs: ['armors', 'capes-back-items', 'helmets-hoods', 'necklaces'] },
+  { title: 'Armaduras', slugs: ['armors', 'helmets', 'hoods', 'capes', 'back-items', 'boots', 'gloves', 'pauldrons', 'necklaces'] },
   { title: 'Armas', slugs: ['weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'polearms', 'rifles', 'staffs', 'swords', 'wands', 'whips'] },
   { title: 'Drops', slugs: ['floor-items'] },
   { title: 'Classes', slugs: ['classes'] },
