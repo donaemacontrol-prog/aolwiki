@@ -5,7 +5,7 @@ import { LANGS, setLang, t, useLang } from './i18n'
 import { useTranslatedEntry } from './translate'
 import {
   CoreBadge, EntryRef, LinkedText, RichText, Stars, categoryPath, categoryTitle, entryCover, formatDate, getCategory,
-  groupCategories, groupLabel, inferType, parseImages, tagList, typeLabel,
+  groupCategories, groupLabel, inferType, sortPtBr, parseImages, tagList, typeLabel,
 } from './utils'
 
 export type PublicData = {
@@ -111,7 +111,7 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
             {groups.map((group) => (
               <details key={group.slug}>
                 <summary>{group.title}<span>⌄</span></summary>
-                <div>{group.categories.map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
+                <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
               </details>
             ))}
           </div>
@@ -171,7 +171,7 @@ function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts:
         {groups.map((group) => (
           <details key={group.slug}>
             <summary>{group.title}<span>⌄</span></summary>
-            <div>{group.categories.map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
+            <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
           </details>
         ))}
       </div>
@@ -279,6 +279,7 @@ export function Home({ data }: { data: PublicData }) {
 const GROUP_BANNERS = ['/assets/aol-encyclopedia-world.jpg', '/assets/aol-encyclopedia-items.jpg', '/assets/aol-encyclopedia-info.jpg']
 export function Encyclopedia({ data }: { data: PublicData }) {
   const lang = useLang()
+  const [order, setOrder] = useState<'padrao' | 'az' | 'za'>('az')
   const groups = groupCategories(data.categories, lang)
   const countFor = (slug: string) => data.entries.filter((e) => e.category_slug === slug).length
   return (
@@ -287,6 +288,15 @@ export function Encyclopedia({ data }: { data: PublicData }) {
         <span className="eyebrow">{t(lang, 'referenceIndex')}</span>
         <h1>{t(lang, 'encyclopedia')}</h1>
         <p>{t(lang, 'encyclopediaIntro')}</p>
+        <div className="sort-filter">
+          <label>Ordenar seções
+            <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)}>
+              <option value="az">Ordem alfabética (A–Z)</option>
+              <option value="za">Ordem alfabética (Z–A)</option>
+              <option value="padrao">Ordem da Wiki</option>
+            </select>
+          </label>
+        </div>
       </div>
       <div className="encyclopedia-groups">
         {groups.map((group, index) => (
@@ -295,7 +305,9 @@ export function Encyclopedia({ data }: { data: PublicData }) {
               <span>0{index + 1}</span><h2>{group.title}</h2>
             </div>
             <div className="category-grid">
-              {group.categories.map((category) => (
+              {(order === 'padrao' ? group.categories : order === 'az'
+                ? sortPtBr(group.categories, (c) => categoryTitle(c, lang))
+                : sortPtBr(group.categories, (c) => categoryTitle(c, lang)).reverse()).map((category) => (
                 <Link className="category-link" key={category.slug} to={categoryPath(category)}>
                   <span>{categoryTitle(category, lang)}{countFor(category.slug) > 0 && <small className="category-count">{countFor(category.slug)}</small>}</span><b>→</b>
                 </Link>
@@ -330,14 +342,18 @@ export function CategoryPage({ data }: { data: PublicData }) {
   const category = getCategory(data.categories, slug)
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [order, setOrder] = useState<'az' | 'za' | 'recentes'>('az')
   const all = data.entries.filter((entry) => entry.category_slug === slug)
   const types = useMemo(() => [...new Set(all.map((e) => inferType(e)))], [all])
-  const filtered = all.filter((entry) => {
+  const filteredBase = all.filter((entry) => {
     if (typeFilter && inferType(entry) !== typeFilter) return false
     if (!query.trim()) return true
     const q = query.toLowerCase()
     return [entry.title, entry.summary, entry.metadata?.tags ?? ''].join(' ').toLowerCase().includes(q)
   })
+  const filtered = order === 'recentes' ? filteredBase
+    : order === 'az' ? sortPtBr(filteredBase, (e) => e.title)
+    : sortPtBr(filteredBase, (e) => e.title).reverse()
   return (
     <div className="page-content">
       <div className="breadcrumb"><Link to="/encyclopedia">{t(lang, 'encyclopedia')}</Link><span>/</span>{groupLabel(category.group, lang)}<span>/</span>{categoryTitle(category, lang)}</div>
@@ -355,6 +371,11 @@ export function CategoryPage({ data }: { data: PublicData }) {
               {types.map((tp) => <option key={tp} value={tp}>{typeLabel(tp, lang)}</option>)}
             </select>
           )}
+          <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} aria-label="Ordenar">
+            <option value="az">A–Z (alfabética)</option>
+            <option value="za">Z–A</option>
+            <option value="recentes">Mais recentes</option>
+          </select>
           <span className="muted-label">{filtered.length} {t(lang, 'of')} {all.length}</span>
         </div>
       )}
@@ -412,7 +433,34 @@ function QuestDetails({ quest, entries }: { quest: QuestData; entries?: WikiEntr
         </>
       )}
       {quest.repeatable && <p className="muted-note">{quest.repeatable}</p>}
-      {quest.slug && <Link className="text-link" to={`/entry/${quest.slug}`}>{t(lang, 'openQuest')} <span>→</span></Link>}
+      {!!quest.steps?.length && (
+        <details className="skill-item quest-steps">
+          <summary><b>+</b><span>Etapas da Quest</span><small>{quest.steps.length} {quest.steps.length === 1 ? 'etapa' : 'etapas'}</small></summary>
+          <div className="skill-body">
+            {quest.steps.map((step, index) => (
+              <details key={`${step.title}-${index}`} className="skill-item quest-step">
+                <summary><b>+</b><span>{step.title || `Etapa ${index + 1}`}</span></summary>
+                <div className="skill-body">
+                  {step.image && <figure className="article-photo"><img src={step.image} alt={step.title} loading="lazy" /></figure>}
+                  {step.description && <RichText text={step.description} entries={entries} />}
+                  <div className="aqw-info tutorial-info">
+                    {step.map && <div><span>{t(lang, 'map')}</span><strong><LinkedText text={step.map} entries={entries} /></strong></div>}
+                    {step.npc && <div><span>NPC</span><strong><LinkedText text={step.npc} entries={entries} /></strong></div>}
+                    {step.rewards && <div><span>{t(lang, 'rewards')}</span><strong><LinkedText text={step.rewards} entries={entries} /></strong></div>}
+                  </div>
+                  {!!step.expandables?.length && step.expandables.map((exp, i) => (
+                    <details key={`${exp.title}-${i}`} className="skill-item">
+                      <summary><b>+</b><span>{exp.title}</span></summary>
+                      <div className="skill-body">{exp.description && <RichText text={exp.description} entries={entries} />}</div>
+                    </details>
+                  ))}
+                </div>
+              </details>
+            ))}
+          </div>
+        </details>
+      )}
+            {quest.slug && <Link className="text-link" to={`/entry/${quest.slug}`}>{t(lang, 'openQuest')} <span>→</span></Link>}
     </div>
   )
 }

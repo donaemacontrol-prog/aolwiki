@@ -198,3 +198,8 @@ export function CoreBadge({ name, kind, coreOptions }: { name?: string; kind: st
     </span>
   )
 }
+
+// Ordem alfabetica brasileira (A-Z, com acentos no lugar certo).
+export function sortPtBr<T>(items: T[], getName: (item: T) => string): T[] {
+  return [...items].sort((a, b) => getName(a).localeCompare(getName(b), 'pt-BR', { sensitivity: 'base', numeric: true }))
+}

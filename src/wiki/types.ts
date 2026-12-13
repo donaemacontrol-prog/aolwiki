@@ -22,7 +22,17 @@ export type LocationRef = { name: string; slug?: string; screen?: string; quanti
 export type LinkedRef = { name: string; slug?: string; quantity?: string; note?: string }
 export type QuestItem = { name: string; slug?: string; quantity?: string; source?: string }
 export type QuestRewardItem = { name: string; slug?: string; quantity?: string }
+export type QuestStep = {
+  title: string
+  image?: string
+  description?: string
+  map?: string
+  npc?: string
+  rewards?: string
+  expandables?: { title: string; description?: string }[]
+}
 export type QuestData = {
+  steps?: QuestStep[]
   name: string
   slug?: string
   requirements?: string

@@ -192,6 +192,40 @@ function QuestFields({ quest, update, allEntries }: { quest: QuestData; update: 
         <Field label="Facção da reputação"><input value={quest.rewardsFaction ?? ''} onChange={(e) => update({ rewardsFaction: e.target.value })} /></Field>
       </div>
       <ListEditor
+        title="Etapas da Quest"
+        hint="Etapa 1, Etapa 2... nome alterável, quantas quiser. Cada etapa pode ter imagem (local do mapa, NPC...), descrição, mapa, NPC, recompensas e itens expansíveis +. Na página, tudo fica dentro do + Etapas da Quest."
+        items={quest.steps ?? []}
+        onChange={(steps) => update({ steps })}
+        newItem={() => ({ title: `Etapa ${(quest.steps?.length ?? 0) + 1}`, description: '', expandables: [] })}
+        addLabel="Adicionar etapa"
+        render={(step, patch) => (
+          <div className="quest-step-fields">
+            <div className="field-grid">
+              <Field label="Nome da etapa (alterável)"><input value={step.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Etapa 1" /></Field>
+              <Field label="Mapa / local"><input value={step.map ?? ''} onChange={(e) => patch({ map: e.target.value })} placeholder="Ex.: $Red Forest, próximo à ponte" /></Field>
+              <Field label="NPC"><input value={step.npc ?? ''} onChange={(e) => patch({ npc: e.target.value })} placeholder="Ex.: $Mogrown" /></Field>
+              <Field label="Recompensas desta etapa"><input value={step.rewards ?? ''} onChange={(e) => patch({ rewards: e.target.value })} placeholder="Ex.: 100 de ouro, $Esporo Vermelho x5" /></Field>
+            </div>
+            <ImageField label="Imagem da etapa (mapa, NPC, local...)" value={step.image ?? ''} onChange={(url) => patch({ image: url })} folder="quests" />
+            <Field label="Descrição da etapa"><textarea rows={3} value={step.description ?? ''} onChange={(e) => patch({ description: e.target.value })} placeholder="O que fazer nesta etapa, onde ir, o que matar..." /></Field>
+            <ListEditor
+              title="Itens expansíveis + desta etapa"
+              hint="Cada um vira um + clicável dentro da etapa: recompensas, NPCs, mapas, dicas..."
+              items={step.expandables ?? []}
+              onChange={(expandables) => patch({ expandables })}
+              newItem={() => ({ title: '', description: '' })}
+              addLabel="Adicionar item expansível +"
+              render={(exp, patchExp) => (
+                <div>
+                  <Field label="Título do +"><input value={exp.title} onChange={(e) => patchExp({ title: e.target.value })} placeholder="Ex.: Recompensas, NPCs, Mapa..." /></Field>
+                  <Field label="Descrição"><textarea rows={2} value={exp.description ?? ''} onChange={(e) => patchExp({ description: e.target.value })} /></Field>
+                </div>
+              )}
+            />
+          </div>
+        )}
+      />
+      <ListEditor
         title="Itens de recompensa"
         items={quest.rewardsItems ?? []}
         onChange={(rewardsItems) => update({ rewardsItems })}

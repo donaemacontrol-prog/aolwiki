@@ -501,3 +501,26 @@ img { max-width: 100%; }
 .tutorial-example-form label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
 .tutorial-example-form input { width: 100%; margin-top: 5px; border: 1px solid var(--line); background: #fffdf8; padding: 10px; font-size: 15px; }
 @media (max-width: 560px) { .tutorial-example-form { grid-template-columns: 1fr; } }
+
+/* Filtro A-Z, hamburguer do painel, etapas da quest */
+.sort-filter { margin-top: 18px; }
+.sort-filter label { display: inline-flex; gap: 10px; align-items: center; font-weight: 700; font-size: 14.5px; color: var(--blue); }
+.sort-filter select, .category-tools select { border: 1px solid var(--line); background: var(--paper); padding: 10px 12px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.category-tools { flex-wrap: wrap; }
+.admin-hamburger { display: none; margin: 14px 0 4px; }
+.quest-steps { margin: 14px 0; }
+.quest-step { margin: 10px 0; }
+.quest-step .article-photo img { max-height: 420px; object-fit: contain; }
+@media (max-width: 860px) {
+  .admin-hamburger { display: flex; }
+  .admin-tabs { display: none; flex-direction: column; align-items: stretch; border-bottom: 0; }
+  .admin-tabs.open { display: flex; }
+  .admin-tabs button { text-align: left; padding: 15px 14px; font-size: 15px; border-bottom: 1px solid var(--line); }
+  .category-tools { flex-direction: column; align-items: stretch; }
+  .category-tools input, .category-tools select { width: 100%; }
+  .sort-filter label { flex-direction: column; align-items: stretch; }
+}
+@media (max-width: 860px) {
+  .admin-tabs a { padding: 15px 14px; font-size: 15.5px; font-weight: 700; border-bottom: 1px solid var(--line); color: var(--blue); }
+  .admin-tabs a.active { color: var(--gold-deep); background: var(--blue-soft); }
+}

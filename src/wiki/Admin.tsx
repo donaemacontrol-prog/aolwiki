@@ -81,6 +81,7 @@ export function Admin({ data, reload, permissions, userLabel }: {
   const [allEntries, setAllEntries] = useState<WikiEntry[]>([])
   const [coreOptions, setCoreOptions] = useState<CoreOption[]>([])
   const [media, setMedia] = useState<WikiMedia[]>([])
+  const [adminMenuOpen, setAdminMenuOpen] = useState(false)
   const [loadingAdmin, setLoadingAdmin] = useState(true)
   const [savingEntry, setSavingEntry] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
@@ -260,9 +261,12 @@ export function Admin({ data, reload, permissions, userLabel }: {
         </div>
       ) : (
         <>
-          <nav className="admin-tabs" aria-label="Áreas do painel">
+          <button type="button" className={`hamburger admin-hamburger ${adminMenuOpen ? 'open' : ''}`} onClick={() => setAdminMenuOpen((open) => !open)} aria-expanded={adminMenuOpen} aria-label="Menu do painel">
+          <span /><span /><span />
+        </button>
+        <nav className={`admin-tabs ${adminMenuOpen ? 'open' : ''}`} aria-label="Áreas do painel">
             {navItems.map((item) => (
-              <Link key={item.section} className={section === item.section ? 'active' : ''} to={item.path}>
+              <Link key={item.section} className={section === item.section ? 'active' : ''} to={item.path} onClick={() => setAdminMenuOpen(false)}>
                 {item.label}{item.badge !== undefined && <b>{item.badge}</b>}
               </Link>
             ))}
