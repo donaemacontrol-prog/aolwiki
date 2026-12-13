@@ -48,10 +48,10 @@ export function WikiLogin() {
   )
 }
 
-type Section = 'central' | 'artigos' | 'studio' | 'categorias' | 'midia' | 'core' | 'menu' | 'aparencia' | 'equipe'
+type Section = 'central' | 'artigos' | 'studio' | 'categorias' | 'midia' | 'core' | 'menu' | 'aparencia' | 'equipe' | 'tutorial'
 const SECTION_PERMISSION: Record<Section, keyof WikiPermissions | null> = {
   central: null, artigos: 'articles', studio: 'articles', categorias: 'categories',
-  midia: 'media', core: 'core', menu: 'appearance', aparencia: 'appearance', equipe: 'team',
+  midia: 'media', core: 'core', menu: 'appearance', aparencia: 'appearance', equipe: 'team', tutorial: null,
 }
 function sectionFromPath(pathname: string): Section {
   if (pathname.includes('/studio')) return 'studio'
@@ -61,6 +61,7 @@ function sectionFromPath(pathname: string): Section {
   if (pathname.includes('/core')) return 'core'
   if (pathname.includes('/menu')) return 'menu'
   if (pathname.includes('/aparencia')) return 'aparencia'
+  if (pathname.includes('/tutorial')) return 'tutorial'
   if (pathname.includes('/equipe') || pathname.includes('/team')) return 'equipe'
   return 'central'
 }
@@ -218,6 +219,7 @@ export function Admin({ data, reload, permissions, userLabel }: {
       { section: 'aparencia' as Section, label: 'Aparência e Textos', path: '/admin/aparencia' },
     ] : []),
     ...(permissions.team ? [{ section: 'equipe' as Section, label: '🛡 Equipe / Acessos', path: '/admin/equipe' }] : []),
+    { section: 'tutorial' as Section, label: '🎓 Tutorial', path: '/admin/tutorial' },
   ]
 
   const editSlug = searchParams.get('edit')
@@ -307,6 +309,7 @@ export function Admin({ data, reload, permissions, userLabel }: {
               {section === 'aparencia' && (
                 <AppearanceManager data={data} allEntries={allEntries} refresh={refreshAll} notify={notify} fail={fail} />
               )}
+              {section === 'tutorial' && <TutorialManager />}
               {section === 'equipe' && (
                 <TeamManager notify={notify} fail={fail} />
               )}
@@ -844,6 +847,204 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
       </fieldset>
       <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar menu'}</button>
     </form>
+  )
+}
+
+
+const TUTORIAL_CHAPTERS: { id: string; icon: string; title: string; path?: string; body: string[]; preview: string }[] = [
+  { id: 'visao', icon: '◈', title: 'Visão geral do painel', path: '/admin', preview: 'central', body: [
+    'Este painel controla 100% da AOL Wiki: artigos, categorias, mídia, Dados Core, menu, aparência e acessos da equipe.',
+    'Tudo que você salva aqui reflete no site em tempo real. Não precisa mexer em código nem em banco de dados.',
+    'A aba Central mostra os números da Wiki e atalhos rápidos. As outras abas ficam no topo: Artigos, Novo registro, Categorias, Mídia, Dados Core, Menu, Aparência e Textos, Equipe / Acessos e este Tutorial.',
+  ] },
+  { id: 'artigos', icon: '▤', title: 'Artigos: gerenciar tudo que já existe', path: '/admin/artigos', preview: 'artigos', body: [
+    'Lista todos os registros: publicados e rascunhos. Use a busca e os filtros por seção/tipo para achar rápido.',
+    'Em cada registro: Editar (abre no Studio), Duplicar (cria cópia em rascunho), Publicar/Despublicar e Excluir.',
+    'Rascunho não aparece no site. Só depois de publicar ele entra nas listagens, na busca e nos links.',
+  ] },
+  { id: 'studio', icon: '+', title: 'Novo registro (Studio): criar mob, NPC, item, quest...', path: '/admin/studio', preview: 'studio', body: [
+    'Escolha o tipo do registro: NPC, Monstro/Mob, Boss, Item, Arma, Armadura, Classe, Localização/Mapa, Quest, Loja, Pet, Evento ou Página genérica. Os campos mudam conforme o tipo.',
+    'Preencha título, seção, resumo e descrição. Não existe campo de link/URL para digitar: ele é gerado sozinho do título, sem erro de duplicado.',
+    'Vínculos são sempre por seleção: localização, NPC, quest, item, loja, drops e "Veja também" escolhem registros que já existem pelo nome.',
+    'O Studio salva rascunho automaticamente enquanto você digita. No fim, clique em Publicar. A prévia ao lado mostra exatamente como a página vai ficar.',
+  ] },
+  { id: 'tipos', icon: '⚔', title: 'Campos de cada tipo', path: '/admin/studio', preview: 'tipos', body: [
+    'NPC: cargo, diálogo (com condição), botões de opção, facção, loja e itens, várias localizações e quests dele.',
+    'Mob/Boss: nível, dificuldade de 1 a 5 estrelas, HP, ataque/defesa, XP/ouro, elemento, fraquezas/resistências, ataques (nome, dano mínimo-máximo, descrição), habilidades, drops com quantidade/chance/temporário/raro, respawn e comportamento.',
+    'Item/Arma/Armadura/Pet: dano, dano da arma, defesa, nível necessário, preço, venda (sellback), raridade e como obter.',
+    'Classe: arma, dano da arma, preço, venda, modelo de atributos, efeitos especiais, atributos e habilidades clicáveis.',
+    'Localização: tipo de local, faixa de nível, comando de acesso, como chegar e os monstros/NPCs/quests/lojas daquele lugar.',
+    'Quest: local, NPC que entrega, requisitos, repetível/uma vez/diária, objetivos e itens necessários com a fonte, recompensas (ouro, XP, reputação, itens), quest anterior e próxima.',
+  ] },
+  { id: 'imagens', icon: '▦', title: 'Imagens: upload, capa, galeria e versões Old/New', path: '/admin/studio', preview: 'imagens', body: [
+    'Envie imagens direto do aparelho no campo de foto — sobe na hora para a Wiki, sem precisar de link externo.',
+    'Foto principal + galeria com várias imagens: remover com ✕, reordenar e colocar legenda (texto alternativo).',
+    'Versões: cadastre variações com rótulo livre (Old, New, Masculino, Feminino...). Com 1 versão aparece só a foto; com 2 ou mais, o visitante troca pelo seletor de versão.',
+    'Na página pública, foto e galeria ficam dentro de um "+" fechado com o título em destaque: clicou, abre; clicou de novo, fecha.',
+  ] },
+  { id: 'links', icon: '🔗', title: 'Links dentro dos textos: selecionar e linkar + comando $', path: '/admin/studio', preview: 'links', body: [
+    'Selecione qualquer palavra ou trecho em qualquer campo de texto: aparece uma barrinha embaixo da tela para linkar um registro existente da Wiki, colar uma URL qualquer ou deixar em negrito. O texto exibido continua sendo o trecho que você selecionou.',
+    'Comando rápido: escreva $Mogrown em qualquer texto e vira link para a página do Mogrown. Nome composto: $[Red Fungo].',
+    'Se a página ainda não existe, aparece só o nome, sem o $. Quando você criar a página, o link passa a funcionar sozinho.',
+    'Funciona em descrição, localização, mapa, diálogo, ataques, habilidades, notas, comportamento e quests.',
+  ] },
+  { id: 'pagina', icon: '✦', title: 'Como a página pública é montada', preview: 'pagina', body: [
+    'Rota no topo: AOL Wiki » Grupo » Seção » Título. Depois título grande, resumo e a Descrição dentro de um "+" clicável.',
+    'Informações em lista: tipo, seção, localização clicável, mapa, dificuldade em estrelas, raridade colorida em Cinzel, preço, venda, dano da arma, modelo de atributos e o que mais o tipo tiver.',
+    'Foto por último, dentro do "+". Ataques e habilidades são itens clicáveis com a descrição embaixo do nome. Quests expandem mostrando recompensas, como concluir e o que matar.',
+    'Notas, notas clicáveis, curiosidades, efeitos especiais e "Veja também" clicável fecham a página.',
+  ] },
+  { id: 'categorias', icon: '☰', title: 'Categorias (seções da Wiki)', path: '/admin/categorias', preview: 'categorias', body: [
+    'Crie, edite e exclua seções: título, grupo (Mundo/Itens ou outro nome livre), descrição e ordem de exibição.',
+    'O menu lateral, a Enciclopédia, a home e o seletor de seção do Studio derivam daqui automaticamente.',
+    'Hoje são 33 seções: Mundo (10) + Itens (23).',
+  ] },
+  { id: 'midia', icon: '🖼', title: 'Mídia: galeria de imagens', path: '/admin/midia', preview: 'midia', body: [
+    'Todas as imagens enviadas ficam aqui: enviar novas, buscar, copiar a URL e excluir (apaga da galeria e do armazenamento).',
+    'Imagens enviadas pelo Studio também aparecem aqui.',
+  ] },
+  { id: 'core', icon: '◆', title: 'Dados Core: raridade, elemento, facção, tag, localização', path: '/admin/core', preview: 'core', body: [
+    'Registros que alimentam os seletores do Studio: raridades, localizações, tags, elementos e facções.',
+    'Edição completa: nome, cor (seletor visual + código hex), descrição, ordem e ativo/inativo, com prévia ao vivo.',
+    'A cor aparece no nome exibido na página, na fonte Cinzel dos títulos. Raridades atuais: Comum cinza, Incomum verde, Raro azul, Épico roxo, Lendário dourado — mude quando quiser, muda em todas as páginas de uma vez.',
+    'No Studio, o campo Raridade é um seletor com as raridades cadastradas aqui.',
+  ] },
+  { id: 'menu', icon: '☰', title: 'Menu: editar item por item', path: '/admin/menu', preview: 'menu', body: [
+    'Área exclusiva do menu do topo (e do hambúrguer no celular). Itens um abaixo do outro: Início, Enciclopédia, Novidades, Site Oficial e o botão Discord "AOL Oficial".',
+    'Clique em Editar para mexer em um item por vez: texto, link, visível/oculto, fonte, cor do texto, cor ao passar o mouse e cor de fundo — tudo valendo só para aquele item, com prévia.',
+    'Adicionar item novo, reordenar com ↑ ↓ e remover com ✕. URL começando com / é página da Wiki; https:// abre fora.',
+    'No fim, clique em Salvar menu para aplicar no site.',
+  ] },
+  { id: 'aparencia', icon: '🎨', title: 'Aparência e Textos', path: '/admin/aparencia', preview: 'aparencia', body: [
+    'Identidade: título do site, descrição, logo (upload direto) e cor de destaque da Wiki inteira.',
+    'Textos: home (texto pequeno, título, subtítulo, botões, bloco Novidades), nota do menu lateral, rodapé e link do site oficial.',
+    'Deixar um campo vazio usa o texto padrão — que já é traduzido automaticamente nas 4 línguas.',
+  ] },
+  { id: 'equipe', icon: '🛡', title: 'Equipe / Acessos: moderadores com permissões', path: '/admin/equipe', preview: 'equipe', body: [
+    'Crie acessos para a equipe com usuário e senha, cargo e permissões por área: Artigos, Categorias, Mídia, Dados Core, Aparência e Equipe.',
+    'Quem não tem permissão de uma área nem vê a aba dela. Editar e excluir acessos também é aqui.',
+    'Seu acesso Ozy é admin total: vê e edita tudo e cria os futuros moderadores. Troque a senha em "Alterar senha" sempre que ela passar por algum chat.',
+  ] },
+  { id: 'linguas', icon: '🌐', title: '4 línguas + tradução automática', preview: 'linguas', body: [
+    'Seletor no menu: PT-BR, EN-US, ES e PH, igual ao site oficial. A escolha fica salva no aparelho do visitante.',
+    'Menu, seções, categorias, tipos e rótulos do post já são traduzidos. O conteúdo dos registros também: ao trocar a língua, título, descrição e campos são traduzidos automaticamente, com cache para ficar rápido.',
+    'Você escreve só em português: registro novo já nasce traduzido, sem cadastrar nada a mais.',
+    'No celular, o menu vira hambúrguer com navegação, Discord, idiomas e as seções Mundo/Itens expansíveis.',
+  ] },
+]
+
+function TutorialPreview({ kind }: { kind: string }) {
+  if (kind === 'menu') return (
+    <div className="tutorial-preview">
+      {['Início — /', 'Enciclopédia — /encyclopedia', 'Novidades — /new-releases', 'Site Oficial ↗'].map((item) => (
+        <div className="list-editor-row" key={item}><div className="list-editor-fields"><strong>{item.split(' — ')[0]}</strong><small className="menu-item-summary">{item.split(' — ')[1]} · visível</small></div><div className="list-editor-actions"><button type="button">Editar</button><button type="button">↑</button><button type="button">↓</button><button type="button" className="danger">✕</button></div></div>
+      ))}
+      <span className="discord-button">Discord — AOL Oficial</span>
+    </div>
+  )
+  if (kind === 'core') return (
+    <div className="tutorial-preview tutorial-row">
+      {[['Comum', '#8a8378'], ['Incomum', '#2e9e4f'], ['Raro', '#2f6fd0'], ['Épico', '#8b3fd9'], ['Lendário', '#d9930d']].map(([name, color]) => (
+        <span key={name} className="core-badge" style={{ color, fontSize: 20 }}>{name}</span>
+      ))}
+    </div>
+  )
+  if (kind === 'pagina' || kind === 'imagens') return (
+    <div className="tutorial-preview">
+      <details className="skill-item"><summary><b>+</b><span>Descrição</span></summary><div className="skill-body"><p>Texto da descrição abre aqui, em largura total.</p></div></details>
+      <details className="skill-item image-item"><summary><b>+</b><span>Imagem — Red Fungo</span><small>clique para ver</small></summary><div className="skill-body"><p>🖼 A foto aparece aqui dentro.</p></div></details>
+      <details className="skill-item"><summary><b>+</b><span>Ataque de Esporos</span><small>Dano 5–10</small></summary><div className="skill-body"><p>Descrição do ataque embaixo do nome.</p></div></details>
+    </div>
+  )
+  if (kind === 'links') return (
+    <div className="tutorial-preview">
+      <p>Localização: Próximo ao <mark>$Mogrown</mark> → vira link para a página do <a href="#tutorial" onClick={(e) => e.preventDefault()}>Mogrown</a></p>
+      <div className="tutorial-bar"><span>Linkar “Mogrown”</span><button type="button">Linkar registro</button><button type="button">Linkar URL</button><button type="button"><strong>Negrito</strong></button><button type="button">✕</button></div>
+    </div>
+  )
+  if (kind === 'linguas') return (
+    <div className="tutorial-preview tutorial-row">
+      {['🇧🇷 PT-BR', '🇺🇸 EN-US', '🇪🇸 ES', '🇵🇭 PH'].map((l) => <span key={l} className="tutorial-chip">{l}</span>)}
+      <span className="hamburger tutorial-hamburger"><span /><span /><span /></span>
+    </div>
+  )
+  if (kind === 'studio' || kind === 'tipos') return (
+    <div className="tutorial-preview tutorial-row">
+      {['NPC', 'Mob', 'Boss', 'Item', 'Arma', 'Classe', 'Localização', 'Quest', 'Loja', 'Pet'].map((tp) => <span key={tp} className="tutorial-chip">{tp}</span>)}
+    </div>
+  )
+  return (
+    <div className="tutorial-preview tutorial-row">
+      {['◈ Central', 'Artigos', '+ Novo registro', 'Categorias', 'Mídia', 'Dados Core', '☰ Menu', 'Aparência', '🛡 Equipe'].map((tab) => <span key={tab} className="tutorial-chip">{tab}</span>)}
+    </div>
+  )
+}
+
+const TUTORIAL_DEVICE_TIPS: Record<string, { desktop: string; mobile: string }> = {
+  visao: { desktop: 'No computador, as abas do painel ficam todas no topo, lado a lado.', mobile: 'No celular, as abas rolam para o lado com o dedo; a Central mostra os números empilhados.' },
+  artigos: { desktop: 'Na tela grande, busca, filtros e ações ficam na mesma linha.', mobile: 'No celular, cada registro vira um bloco com os botões embaixo, sem cortar texto.' },
+  studio: { desktop: 'No computador, o formulário fica à esquerda e a prévia ao vivo à direita.', mobile: 'No celular, formulário e prévia ficam um embaixo do outro; role para ver como a página está ficando.' },
+  tipos: { desktop: 'Campos em duas colunas para preencher rápido com teclado e mouse.', mobile: 'Campos em uma coluna, com fonte grande para não dar zoom sozinho ao tocar.' },
+  imagens: { desktop: 'Arraste ou clique para enviar; reordene com as setas.', mobile: 'Toque no campo de foto e escolha da galeria ou tire na hora com a câmera.' },
+  links: { desktop: 'Selecione o texto com o mouse: a barrinha de linkar aparece embaixo da tela.', mobile: 'Segure o dedo sobre a palavra e arraste as alças para selecionar: a barrinha aparece embaixo.' },
+  pagina: { desktop: 'Página em coluna única centralizada, fonte grande, sem vão ao lado da foto.', mobile: 'Mesma coluna, ocupando a largura do celular; toque no "+" para abrir descrição, foto e ataques.' },
+  categorias: { desktop: 'Lista completa com grupo, ordem e ações visíveis.', mobile: 'Cada seção em um bloco, com Editar/Excluir embaixo.' },
+  midia: { desktop: 'Grade de imagens com busca e copiar URL.', mobile: 'Grade em uma coluna; toque para copiar a URL ou excluir.' },
+  core: { desktop: 'Seletor de cor visual + código hex, com prévia em Cinzel ao lado.', mobile: 'Toque na cor para abrir o seletor do aparelho; a prévia fica logo abaixo.' },
+  menu: { desktop: 'Itens um abaixo do outro; Editar abre só aquele item, com fonte e cores dele.', mobile: 'Mesma lista empilhada; o Editar abre embaixo do item, sem sair da tela.' },
+  aparencia: { desktop: 'Identidade e textos lado a lado.', mobile: 'Um formulário embaixo do outro, campos em largura total.' },
+  equipe: { desktop: 'Permissões em grade, marcando por área.', mobile: 'Permissões empilhadas com caixas grandes para tocar.' },
+  linguas: { desktop: 'Seletor de idioma no topo, ao lado do Discord e da busca.', mobile: 'Idiomas dentro do menu hambúrguer, em botões grandes: PT-BR, EN-US, ES, PH.' },
+}
+
+function TutorialManager() {
+  const [openId, setOpenId] = useState(TUTORIAL_CHAPTERS[0].id)
+  const [device, setDevice] = useState<'desktop' | 'mobile'>(() => (typeof window !== 'undefined' && window.innerWidth <= 860 ? 'mobile' : 'desktop'))
+  const navigate = useNavigate()
+  return (
+    <div className="tutorial-page">
+      <h2>🎓 Tutorial do painel</h2>
+      <p className="form-help">Tudo que dá para fazer na AOL Wiki, capítulo por capítulo, com visualização real. Clique num capítulo para abrir; o botão dourado leva direto para a área de verdade.</p>
+      <div className="tutorial-device-switch" role="tablist" aria-label="Versão do tutorial">
+        <button type="button" className={device === 'desktop' ? 'active' : ''} onClick={() => setDevice('desktop')}>🖥 Tutorial Desktop</button>
+        <button type="button" className={device === 'mobile' ? 'active' : ''} onClick={() => setDevice('mobile')}>📱 Tutorial Mobile</button>
+      </div>
+      <div className="tutorial-layout">
+        <nav className="tutorial-index">
+          {TUTORIAL_CHAPTERS.map((chapter, index) => (
+            <button key={chapter.id} type="button" className={openId === chapter.id ? 'active' : ''} onClick={() => setOpenId(chapter.id)}>
+              <span>{index + 1}. {chapter.icon} {chapter.title}</span>
+            </button>
+          ))}
+        </nav>
+        <div className="tutorial-chapters">
+          {TUTORIAL_CHAPTERS.filter((chapter) => chapter.id === openId).map((chapter) => (
+            <article key={chapter.id} className="tutorial-chapter">
+              <h3>{chapter.icon} {chapter.title}</h3>
+              {chapter.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              <p className="tutorial-device-tip">{device === 'desktop' ? '🖥 No Desktop: ' : '📱 No Mobile: '}{TUTORIAL_DEVICE_TIPS[chapter.id]?.[device]}</p>
+              <div className={device === 'mobile' ? 'device-frame phone' : 'device-frame desktop'}>
+                <div className="device-bar"><span /><span /><span /><small>{device === 'mobile' ? 'aolwiki.vercel.app — celular' : 'aolwiki.vercel.app — computador'}</small></div>
+                {device === 'mobile' ? (
+                  <div className="device-mobile-head">
+                    <strong>AOL Wiki</strong>
+                    <span className="discord-button">AOL Oficial</span>
+                    <span className="hamburger tutorial-hamburger"><span /><span /><span /></span>
+                  </div>
+                ) : (
+                  <div className="device-desktop-head">
+                    <strong>AOL Wiki</strong><span>Início</span><span>Enciclopédia</span><span>Novidades</span><span>Site Oficial ↗</span>
+                    <span className="discord-button">AOL Oficial</span><span>🌐 PT-BR</span>
+                  </div>
+                )}
+                <TutorialPreview kind={chapter.preview} />
+              </div>
+              {chapter.path && <button type="button" className="gold-button" onClick={() => navigate(chapter.path!)}>Abrir esta área →</button>}
+            </article>
+          ))}
+        </div>
+      </div>
+    </div>
   )
 }
 

@@ -472,3 +472,19 @@ img { max-width: 100%; }
   .hero-logo { max-width: 62vw; }
   .cookie-banner { left: 10px; right: 10px; width: auto; }
 }
+.tutorial-device-switch { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0 4px; }
+.tutorial-device-switch button { padding: 13px 20px; border: 1px solid var(--line); background: var(--paper); font-size: 16px; font-weight: 800; color: #514c44; cursor: pointer; }
+.tutorial-device-switch button.active { border-color: var(--gold); background: var(--blue); color: #fff; }
+.tutorial-device-tip { border-left: 3px solid var(--gold); background: #fffdf8; padding: 12px 15px; font-weight: 600; }
+.device-frame { border: 2px solid #2b2b2b; border-radius: 14px; overflow: hidden; margin: 18px auto; background: #fbfaf7; }
+.device-frame.desktop { max-width: 100%; }
+.device-frame.phone { max-width: 390px; border-radius: 34px; border-width: 8px; }
+.device-bar { display: flex; gap: 6px; align-items: center; background: #ece7db; padding: 9px 13px; }
+.device-bar span { width: 11px; height: 11px; border-radius: 50%; background: #c9c0ab; }
+.device-bar small { margin-left: 8px; color: var(--muted); font-size: 12px; }
+.device-desktop-head, .device-mobile-head { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; padding: 13px 16px; border-bottom: 1px solid var(--line); font-weight: 700; font-size: 14px; }
+.device-desktop-head strong, .device-mobile-head strong { font-family: Cinzel, serif; color: var(--blue); font-size: 17px; }
+.device-mobile-head { justify-content: space-between; gap: 8px; }
+.device-frame .tutorial-preview { border: 0; margin: 0; }
+.device-frame.phone .list-editor-row { flex-direction: column; }
+.device-frame.phone .tutorial-row { flex-direction: column; align-items: stretch; }

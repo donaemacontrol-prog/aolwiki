@@ -138,6 +138,7 @@ function App() {
       <Route path="/admin/menu" element={adminElement} />
       <Route path="/admin/aparencia" element={adminElement} />
       <Route path="/admin/equipe" element={adminElement} />
+      <Route path="/admin/tutorial" element={adminElement} />
       <Route path="/admin/team" element={adminElement} />
       <Route path="*" element={<Home data={data} />} />
     </Routes>
