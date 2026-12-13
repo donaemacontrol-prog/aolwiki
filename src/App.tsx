@@ -26,7 +26,7 @@ function useWikiData() {
     setError('')
     try {
       const [categoryResult, entryResult, settingsResult, coreResult] = await Promise.all([
-        supabase.from('wiki_categories').select('id,title,slug,group,description,sort_order').order('sort_order'),
+        supabase.from('wiki_categories').select('id,title,slug,group,description,sort_order,icon_url').order('sort_order'),
         supabase.from('wiki_entries').select('*').eq('status', 'published').order('updated_at', { ascending: false }),
         supabase.from('wiki_settings').select('*').eq('id', 'main').maybeSingle(),
         supabase.from('wiki_core_options').select('*').order('sort_order'),

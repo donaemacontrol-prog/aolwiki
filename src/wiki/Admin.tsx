@@ -522,6 +522,7 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
         </label>
         <label>Ordem<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
         <label>Descrição<textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
+        <ImageField label="Ícone da categoria (imagem upada)" value={form.icon_url ?? ''} onChange={(url) => setForm({ ...form, icon_url: url || null })} folder="icons" />
         <div className="form-actions">
           <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar categoria'}</button>
           {form.id && <button type="button" className="mini-button" onClick={() => setForm({ title: '', slug: '', group: 'Mundo', description: '', sort_order: 999 })}>Cancelar edição</button>}
@@ -533,7 +534,7 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
             <h3 className="manager-group-title">{group.title}</h3>
             {group.categories.map((category) => (
               <div className="admin-row" key={category.slug}>
-                <span><strong>{categoryTitle(category)}</strong><small>/{category.slug} · ordem {category.sort_order}{category.description ? ` · ${category.description}` : ''}</small></span>
+                <span className="category-row-name">{category.icon_url && <img className="category-icon" src={category.icon_url} alt="" />}<span><strong>{categoryTitle(category)}</strong><small>/{category.slug} · ordem {category.sort_order}{category.description ? ` · ${category.description}` : ''}</small></span></span>
                 <div className="admin-row-actions">
                   <button type="button" title="Subir" onClick={() => void move(category, -1)}>↑</button>
                   <button type="button" title="Descer" onClick={() => void move(category, 1)}>↓</button>

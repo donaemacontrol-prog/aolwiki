@@ -116,12 +116,12 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
                     {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                       <details key={sub.title} className="sidebar-subgroup">
                         <summary>{sub.title}<span>⌄</span></summary>
-                        <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
+                        <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                       </details>
                     ))}
                   </div>
                 ) : (
-                  <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
+                  <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                 )}
               </details>
             ))}
@@ -172,6 +172,10 @@ export function CookieBanner() {
   )
 }
 
+export function CategoryIcon({ category }: { category: WikiCategory }) {
+  return category.icon_url ? <img className="category-icon" src={category.icon_url} alt="" loading="lazy" /> : null
+}
+
 function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts: SiteTexts }) {
   const lang = useLang()
   const groups = groupCategories(categories, lang)
@@ -187,12 +191,12 @@ function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts:
                 {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                   <details key={sub.title} className="sidebar-subgroup">
                     <summary>{sub.title}<span>⌄</span></summary>
-                    <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
+                    <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                   </details>
                 ))}
               </div>
             ) : (
-              <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
+              <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
             )}
           </details>
         ))}
@@ -394,7 +398,7 @@ export function CategoryPage({ data }: { data: PublicData }) {
       <div className="breadcrumb"><Link to="/encyclopedia">{t(lang, 'encyclopedia')}</Link><span>/</span>{groupLabel(category.group, lang)}<span>/</span>{categoryTitle(category, lang)}</div>
       <div className="page-intro compact">
         <span className="eyebrow">{groupLabel(category.group, lang)}</span>
-        <h1>{categoryTitle(category, lang)}</h1>
+        <h1 className="category-page-title"><CategoryIcon category={category} />{categoryTitle(category, lang)}</h1>
         <p>{category.description || `${t(lang, 'theSection')} ${categoryTitle(category, lang)} ${t(lang, 'sectionOf')}`}</p>
       </div>
       {all.length > 0 && (
@@ -523,7 +527,7 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
   const infoRows: { label: string; value: ReactNode }[] = []
   const row = (label: string, value: ReactNode) => { if (value !== undefined && value !== null && value !== '') infoRows.push({ label, value }) }
   row(t(lang, 'type'), typeLabel(type))
-  row(t(lang, 'section'), <Link className="inline-entry-link" to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)
+  row(t(lang, 'section'), <Link className="inline-entry-link" to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)
   if (meta.npcTitle) row(t(lang, 'titleRole'), <LinkedText text={meta.npcTitle} entries={allEntries} />)
   if (meta.faction) row(t(lang, 'faction'), <CoreBadge name={meta.faction} kind="faction" coreOptions={coreOptions} />)
   if (meta.location) row(t(lang, 'location'), meta.locationSlug ? <EntryRef name={meta.location} slug={meta.locationSlug} /> : <LinkedText text={meta.location} entries={allEntries} />)
@@ -815,7 +819,7 @@ export function EntryPage({ data }: { data: PublicData }) {
       <div className="breadcrumb">
         <Link to="/">AOL Wiki</Link><span>»</span>
         <Link to="/encyclopedia">{groupLabel(category.group, lang)}</Link><span>»</span>
-        <Link to={categoryPath(category)}>{categoryTitle(category, lang)}</Link><span>»</span>{entry.title}
+        <Link to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link><span>»</span>{entry.title}
       </div>
       <ArticleView entry={entry} categories={data.categories} allEntries={data.entries} coreOptions={data.coreOptions} />
     </div>

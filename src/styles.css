@@ -538,3 +538,9 @@ img { max-width: 100%; }
 .encyclopedia-subgroup h3 { color: var(--blue); font: 600 21px Cinzel, serif; margin: 24px 0 12px; }
 .mobile-groups .sidebar-subgroup summary { font-size: 15.5px !important; }
 .subgroup-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 14px; }
+.category-icon { width: 26px; height: 26px; object-fit: contain; vertical-align: -7px; margin-right: 8px; }
+.category-link-name { display: inline-flex; align-items: center; }
+.category-page-title { display: flex; align-items: center; gap: 6px; }
+.category-page-title .category-icon { width: 46px; height: 46px; }
+.category-row-name { display: inline-flex; align-items: center; }
+.sidebar-menu a, .mobile-groups a { display: flex; align-items: center; }
