@@ -228,7 +228,6 @@ export function Home({ data }: { data: PublicData }) {
           <p>{texts.heroSubtitle || t(lang, 'heroSubtitle')}</p>
           <div className="hero-actions">
             <Link to="/encyclopedia" className="gold-button">{texts.heroButton1 || t(lang, 'exploreEncyclopedia')}</Link>
-            <Link to="/new-releases" className="light-button">{texts.heroButton2 || t(lang, 'seeNews')} <span>→</span></Link>
           </div>
         </div>
         <img className="hero-logo" src="https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp" alt="Adventure of Liberty" />
