@@ -113,7 +113,7 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
                 <summary>{group.title}<span>⌄</span></summary>
                 {isItemsGroup(group) ? (
                   <div className="sidebar-subgroups">
-                    {itemSubgroups(group.categories).map((sub) => (
+                    {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                       <details key={sub.title} className="sidebar-subgroup">
                         <summary>{sub.title}<span>⌄</span></summary>
                         <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{categoryTitle(category, lang)}</Link>)}</div>
@@ -184,7 +184,7 @@ function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts:
             <summary>{group.title}<span>⌄</span></summary>
             {isItemsGroup(group) ? (
               <div className="sidebar-subgroups">
-                {itemSubgroups(group.categories).map((sub) => (
+                {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                   <details key={sub.title} className="sidebar-subgroup">
                     <summary>{sub.title}<span>⌄</span></summary>
                     <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{categoryTitle(category, lang)}</Link>)}</div>
@@ -323,7 +323,7 @@ export function Encyclopedia({ data }: { data: PublicData }) {
               <span>0{index + 1}</span><h2>{group.title}</h2>
             </div>
             {isItemsGroup(group) ? (
-              itemSubgroups(group.categories).map((sub) => (
+              itemSubgroups(group.categories, data.texts.itemSubgroups).map((sub) => (
                 <div key={sub.title} className="encyclopedia-subgroup">
                   <h3>{sub.title}</h3>
                   <div className="category-grid">

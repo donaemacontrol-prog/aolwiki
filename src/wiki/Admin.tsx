@@ -7,7 +7,7 @@ import {
   permissionsFromProfile, permissionsToProfile,
   type CoreOption, type SiteTexts, type TeamProfile, type WikiCategory, type WikiEntry, type WikiMedia, type WikiPermissions,
 } from './types'
-import { categoryTitle, entryCover, formatDate, groupCategories, groupLabel, inferType, slugify, typeLabel } from './utils'
+import { ITEM_SUBGROUPS, categoryTitle, entryCover, formatDate, groupCategories, groupLabel, inferType, slugify, typeLabel } from './utils'
 
 export const SITE_TEXTS_SLUG = '__site-texts'
 
@@ -742,6 +742,9 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
       { label: data.texts.discordLabel || 'AOL Oficial', url: data.texts.discordUrl || 'https://discord.gg/CAfmBDkgA', visible: true, discord: true },
     ],
   }))
+  const [subgroups, setSubgroups] = useState<{ title: string; slugs: string[] }[]>(() =>
+    data.texts.itemSubgroups?.length ? data.texts.itemSubgroups : ITEM_SUBGROUPS.map((g) => ({ title: g.title, slugs: [...g.slugs] })))
+  const [editingSubgroup, setEditingSubgroup] = useState<number | null>(null)
   const [editingMenuIndex, setEditingMenuIndex] = useState<number | null>(null)
   const [menuItemBackup, setMenuItemBackup] = useState<string>('')
   const [busy, setBusy] = useState(false)
@@ -755,7 +758,7 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
       const payload = {
         title: 'Textos do site (registro especial)', slug: SITE_TEXTS_SLUG, category_slug: categorySlug,
         summary: '', content: '', status: 'published' as const,
-        metadata: { type: 'pagina' as const, siteTexts: { ...data.texts, ...texts } }, cover_image_url: null,
+        metadata: { type: 'pagina' as const, siteTexts: { ...data.texts, ...texts, itemSubgroups: subgroups } }, cover_image_url: null,
       }
       const client = requireSupabase()
       const { error } = existing?.id
@@ -848,6 +851,48 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
             <button type="button" className="mini-button" onClick={() => { const items = [...(texts.menuItems ?? []), { label: '', url: '/', visible: true }]; setTexts({ ...texts, menuItems: items }); setMenuItemBackup(JSON.stringify(items[items.length - 1])); setEditingMenuIndex(items.length - 1) }}>+ Adicionar item ao menu</button>
           </div>
           <label className="checkbox-field"><input type="checkbox" checked={texts.langVisible !== false} onChange={(e) => setTexts({ ...texts, langVisible: e.target.checked })} /> Mostrar seletor de idioma (PT-BR, EN-US, ES, PH)</label>
+      </fieldset>
+      <fieldset className="list-editor">
+        <legend>Dropdowns de Itens (Armaduras, Armas, Drops, Classes, Pets...)</legend>
+        <p className="form-help">Grupos que aparecem dentro de Itens no menu lateral, no hambúrguer e na Enciclopédia. Edite um grupo por vez: nome do dropdown e quais seções entram nele.</p>
+        {subgroups.map((sub, index) => (
+          <div className="list-editor-row" key={index}>
+            {editingSubgroup === index ? (
+              <div className="list-editor-fields">
+                <label>Nome do dropdown<input autoFocus value={sub.title} onChange={(e) => setSubgroups(subgroups.map((g, i) => i === index ? { ...g, title: e.target.value } : g))} /></label>
+                <div className="subgroup-cats">
+                  {data.categories.filter((c) => c.group === 'Items' || c.group === 'Itens').map((category) => (
+                    <label key={category.slug} className="checkbox-field">
+                      <input type="checkbox" checked={sub.slugs.includes(category.slug)} onChange={(e) => setSubgroups(subgroups.map((g, i) => i === index
+                        ? { ...g, slugs: e.target.checked ? [...g.slugs, category.slug] : g.slugs.filter((slug) => slug !== category.slug) }
+                        : g))} />
+                      {categoryTitle(category)}
+                    </label>
+                  ))}
+                </div>
+                <div className="form-actions">
+                  <button type="button" className="gold-button" onClick={() => setEditingSubgroup(null)}>Concluir este dropdown</button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="list-editor-fields">
+                  <strong>{sub.title}</strong>
+                  <small className="menu-item-summary">{sub.slugs.map((slug) => { const cat = data.categories.find((c) => c.slug === slug); return cat ? categoryTitle(cat) : slug }).join(' · ') || 'nenhuma seção'}</small>
+                </div>
+                <div className="list-editor-actions">
+                  <button type="button" onClick={() => setEditingSubgroup(index)}>Editar</button>
+                  <button type="button" title="Mover para cima" onClick={() => { const next = [...subgroups]; if (index > 0) { [next[index - 1], next[index]] = [next[index], next[index - 1]]; setSubgroups(next) } }}>↑</button>
+                  <button type="button" title="Mover para baixo" onClick={() => { const next = [...subgroups]; if (index < next.length - 1) { [next[index + 1], next[index]] = [next[index], next[index + 1]]; setSubgroups(next) } }}>↓</button>
+                  <button type="button" className="danger" title="Remover dropdown" onClick={() => { if (window.confirm(`Remover o dropdown “${sub.title}”? As seções continuam existindo.`)) setSubgroups(subgroups.filter((_, i) => i !== index)) }}>✕</button>
+                </div>
+              </>
+            )}
+          </div>
+        ))}
+        <div className="form-actions">
+          <button type="button" className="mini-button" onClick={() => { setSubgroups([...subgroups, { title: 'Novo dropdown', slugs: [] }]); setEditingSubgroup(subgroups.length) }}>+ Adicionar dropdown</button>
+        </div>
       </fieldset>
       <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar menu'}</button>
     </form>
