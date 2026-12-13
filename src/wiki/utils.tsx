@@ -217,7 +217,7 @@ export const ITEM_SUBGROUPS: { title: string; slugs: string[] }[] = [
 export function itemSubgroups(categories: WikiCategory[], custom?: { title: string; slugs: string[]; icon?: string }[]): { title: string; categories: WikiCategory[]; icon?: string }[] {
   const bySlug = new Map(categories.map((c) => [c.slug, c]))
   const used = new Set<string>()
-  const groups = (custom?.length ? custom : ITEM_SUBGROUPS).map((sub) => {
+  const groups: { title: string; categories: WikiCategory[]; icon?: string }[] = (custom?.length ? custom : ITEM_SUBGROUPS).map((sub) => {
     const cats = sub.slugs.map((slug) => bySlug.get(slug)).filter((c): c is WikiCategory => Boolean(c))
     cats.forEach((c) => used.add(c.slug))
     return { title: sub.title, categories: cats, icon: (sub as { icon?: string }).icon }
