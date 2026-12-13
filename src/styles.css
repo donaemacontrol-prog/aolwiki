@@ -488,3 +488,16 @@ img { max-width: 100%; }
 .device-frame .tutorial-preview { border: 0; margin: 0; }
 .device-frame.phone .list-editor-row { flex-direction: column; }
 .device-frame.phone .tutorial-row { flex-direction: column; align-items: stretch; }
+.tutorial-route { color: var(--muted); font-size: 14px; }
+.tutorial-entry-title { font: 600 34px Cinzel, serif; color: var(--blue); margin: 4px 0 12px; }
+.tutorial-info { margin: 14px 0; }
+.tutorial-banners { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.tutorial-banners figure { margin: 0; }
+.tutorial-banners img { width: 100%; height: 150px; object-fit: cover; border: 1px solid var(--line); background: #fff; }
+.tutorial-banners figcaption { font-size: 13px; color: var(--muted); margin-top: 5px; }
+.tutorial-logo { max-width: 220px; }
+.tutorial-wide { width: 100%; max-height: 260px; object-fit: cover; margin-top: 14px; border: 1px solid var(--line); }
+.tutorial-example-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.tutorial-example-form label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+.tutorial-example-form input { width: 100%; margin-top: 5px; border: 1px solid var(--line); background: #fffdf8; padding: 10px; font-size: 15px; }
+@media (max-width: 560px) { .tutorial-example-form { grid-template-columns: 1fr; } }

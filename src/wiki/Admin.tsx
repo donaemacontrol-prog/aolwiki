@@ -933,49 +933,129 @@ const TUTORIAL_CHAPTERS: { id: string; icon: string; title: string; path?: strin
   ] },
 ]
 
+const TUTORIAL_FUNGO = 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/wiki/1797112943739-red-fungo.png'
+const TUTORIAL_LOGO = 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'
+
 function TutorialPreview({ kind }: { kind: string }) {
   if (kind === 'menu') return (
     <div className="tutorial-preview">
-      {['Início — /', 'Enciclopédia — /encyclopedia', 'Novidades — /new-releases', 'Site Oficial ↗'].map((item) => (
+      {['Início — /', 'Enciclopédia — /encyclopedia', 'Novidades — /new-releases', 'Site Oficial ↗ — adventureofliberty.com'].map((item) => (
         <div className="list-editor-row" key={item}><div className="list-editor-fields"><strong>{item.split(' — ')[0]}</strong><small className="menu-item-summary">{item.split(' — ')[1]} · visível</small></div><div className="list-editor-actions"><button type="button">Editar</button><button type="button">↑</button><button type="button">↓</button><button type="button" className="danger">✕</button></div></div>
       ))}
-      <span className="discord-button">Discord — AOL Oficial</span>
+      <div className="list-editor-row"><div className="list-editor-fields"><strong>AOL Oficial</strong><small className="menu-item-summary">discord.gg/CAfmBDkgA · visível</small></div><div className="list-editor-actions"><button type="button">Editar</button></div></div>
+      <p className="form-help">Exemplo real: clicando em Editar no “Início”, abre só ele — texto, link, fonte Cinzel, cor dourada — sem mexer nos outros.</p>
     </div>
   )
   if (kind === 'core') return (
-    <div className="tutorial-preview tutorial-row">
-      {[['Comum', '#8a8378'], ['Incomum', '#2e9e4f'], ['Raro', '#2f6fd0'], ['Épico', '#8b3fd9'], ['Lendário', '#d9930d']].map(([name, color]) => (
-        <span key={name} className="core-badge" style={{ color, fontSize: 20 }}>{name}</span>
-      ))}
+    <div className="tutorial-preview">
+      <div className="tutorial-row">
+        {[['Comum', '#8a8378'], ['Incomum', '#2e9e4f'], ['Raro', '#2f6fd0'], ['Épico', '#8b3fd9'], ['Lendário', '#d9930d']].map(([name, color]) => (
+          <span key={name} className="core-badge" style={{ color, fontSize: 21 }}>{name}</span>
+        ))}
+      </div>
+      <p className="form-help">Exemplo real: o Red Fungo é <span className="core-badge" style={{ color: '#8a8378' }}>Comum</span>. Se você mudar a cor do Comum aqui, muda na página dele e de todos os itens comuns.</p>
     </div>
   )
   if (kind === 'pagina' || kind === 'imagens') return (
     <div className="tutorial-preview">
-      <details className="skill-item"><summary><b>+</b><span>Descrição</span></summary><div className="skill-body"><p>Texto da descrição abre aqui, em largura total.</p></div></details>
-      <details className="skill-item image-item"><summary><b>+</b><span>Imagem — Red Fungo</span><small>clique para ver</small></summary><div className="skill-body"><p>🖼 A foto aparece aqui dentro.</p></div></details>
-      <details className="skill-item"><summary><b>+</b><span>Ataque de Esporos</span><small>Dano 5–10</small></summary><div className="skill-body"><p>Descrição do ataque embaixo do nome.</p></div></details>
+      <p className="tutorial-route">AOL Wiki » Mundo » Monstros » <strong>Red Fungo</strong></p>
+      <h4 className="tutorial-entry-title">Red Fungo</h4>
+      <details className="skill-item"><summary><b>+</b><span>Descrição</span></summary><div className="skill-body"><p>Primeiro mob do jogo, encontrado na Red Forest, próximo ao Mogrown.</p></div></details>
+      <div className="aqw-info tutorial-info">
+        <div><span>Tipo</span><strong>Monstro / Mob</strong></div>
+        <div><span>Localização</span><strong>Próximo ao Mogrown</strong></div>
+        <div><span>Mapa</span><strong>Red Forest</strong></div>
+        <div><span>Raridade</span><strong><span className="core-badge" style={{ color: '#8a8378' }}>Comum</span></strong></div>
+      </div>
+      <details className="skill-item image-item" open>
+        <summary><b>+</b><span>Imagem — Red Fungo</span><small>clique para ver</small></summary>
+        <figure className="article-photo"><img src={TUTORIAL_FUNGO} alt="Red Fungo (foto real da Wiki)" /></figure>
+      </details>
+      <details className="skill-item"><summary><b>+</b><span>Ataque de Esporos</span><small>Dano 5–10</small></summary><div className="skill-body"><p>Descrição do ataque embaixo do nome, em largura total.</p></div></details>
+      <p className="form-help">Foto e dados reais da página do Red Fungo, do jeito que o visitante vê.</p>
     </div>
   )
   if (kind === 'links') return (
     <div className="tutorial-preview">
       <p>Localização: Próximo ao <mark>$Mogrown</mark> → vira link para a página do <a href="#tutorial" onClick={(e) => e.preventDefault()}>Mogrown</a></p>
+      <p>Drop: <mark>$[Esporo Vermelho]</mark> → link para o item, mesmo com nome composto.</p>
       <div className="tutorial-bar"><span>Linkar “Mogrown”</span><button type="button">Linkar registro</button><button type="button">Linkar URL</button><button type="button"><strong>Negrito</strong></button><button type="button">✕</button></div>
+      <p className="form-help">Exemplo real: selecione “Red Forest” na descrição e linke o registro da localização — o texto continua “Red Forest”, clicável.</p>
     </div>
   )
   if (kind === 'linguas') return (
-    <div className="tutorial-preview tutorial-row">
-      {['🇧🇷 PT-BR', '🇺🇸 EN-US', '🇪🇸 ES', '🇵🇭 PH'].map((l) => <span key={l} className="tutorial-chip">{l}</span>)}
-      <span className="hamburger tutorial-hamburger"><span /><span /><span /></span>
+    <div className="tutorial-preview">
+      <div className="tutorial-row">
+        {['🇧🇷 PT-BR', '🇺🇸 EN-US', '🇪🇸 ES', '🇵🇭 PH'].map((l) => <span key={l} className="tutorial-chip">{l}</span>)}
+        <span className="hamburger tutorial-hamburger"><span /><span /><span /></span>
+      </div>
+      <p className="form-help">Exemplo real: “Monstros” vira Monsters / Monstruos / Mga Halimaw, e a descrição do Red Fungo é traduzida sozinha ao trocar a língua.</p>
     </div>
   )
   if (kind === 'studio' || kind === 'tipos') return (
+    <div className="tutorial-preview">
+      <div className="tutorial-row">
+        {['NPC', 'Mob', 'Boss', 'Item', 'Arma', 'Armadura', 'Classe', 'Localização', 'Quest', 'Loja', 'Pet', 'Evento'].map((tp) => <span key={tp} className="tutorial-chip">{tp}</span>)}
+      </div>
+      <div className="tutorial-example-form">
+        <label>Tipo<input value="Monstro / Mob" readOnly /></label>
+        <label>Título<input value="Red Fungo" readOnly /></label>
+        <label>Seção<input value="Monstros" readOnly /></label>
+        <label>Localização<input value="Próximo ao $Mogrown" readOnly /></label>
+        <label>Raridade<input value="Comum" readOnly /></label>
+      </div>
+      <p className="form-help">Exemplo real preenchido: é assim que o Red Fungo foi cadastrado. Sem campo de URL — o link /entry/red-fungo nasceu sozinho do título.</p>
+    </div>
+  )
+  if (kind === 'artigos') return (
+    <div className="tutorial-preview">
+      <div className="admin-row"><span><strong>Red Fungo</strong><small>Monstro / Mob · Monstros · publicado</small></span><div className="admin-row-actions"><button type="button">Editar</button><button type="button">Duplicar</button><button type="button">Despublicar</button><button type="button" className="danger">Excluir</button></div></div>
+      <div className="admin-row"><span><strong>Red Forest</strong><small>Localização / Mapa · Localizações · rascunho</small></span><div className="admin-row-actions"><button type="button">Editar</button><button type="button">Publicar</button></div></div>
+      <p className="form-help">Exemplo real: Red Fungo publicado aparece no site; Red Forest em rascunho ainda não — publique quando estiver pronta.</p>
+    </div>
+  )
+  if (kind === 'categorias') return (
+    <div className="tutorial-preview">
+      <div className="tutorial-banners">
+        <figure><img src="/assets/aol-encyclopedia-world.jpg" alt="Mundo" /><figcaption>Mundo (10 seções)</figcaption></figure>
+        <figure><img src="/assets/aol-encyclopedia-items.jpg" alt="Itens" /><figcaption>Itens (23 seções)</figcaption></figure>
+      </div>
+      <p className="form-help">Banners reais da Enciclopédia. Criar uma seção aqui faz ela aparecer no menu lateral e no Studio na hora.</p>
+    </div>
+  )
+  if (kind === 'midia') return (
+    <div className="tutorial-preview">
+      <div className="tutorial-banners">
+        <figure><img src={TUTORIAL_FUNGO} alt="Red Fungo" /><figcaption>red-fungo.png</figcaption></figure>
+        <figure><img src={TUTORIAL_LOGO} alt="Logo AOL" /><figcaption>logo-aol.webp</figcaption></figure>
+        <figure><img src="/assets/aol-wiki-wallpaper.jpg" alt="Wallpaper" /><figcaption>wallpaper da home</figcaption></figure>
+      </div>
+      <p className="form-help">Imagens reais que já estão na galeria da Wiki.</p>
+    </div>
+  )
+  if (kind === 'aparencia') return (
     <div className="tutorial-preview tutorial-row">
-      {['NPC', 'Mob', 'Boss', 'Item', 'Arma', 'Classe', 'Localização', 'Quest', 'Loja', 'Pet'].map((tp) => <span key={tp} className="tutorial-chip">{tp}</span>)}
+      <img src={TUTORIAL_LOGO} alt="Logo AOL real" className="tutorial-logo" />
+      <div>
+        <p><strong>Logo real atual:</strong> dragão dourado AOL — aparece no menu, na home, no rodapé e no login.</p>
+        <p className="form-help">Trocar a logo aqui troca em todos esses lugares de uma vez.</p>
+      </div>
+    </div>
+  )
+  if (kind === 'equipe') return (
+    <div className="tutorial-preview">
+      <div className="admin-row"><span><strong>ozy</strong><small>administrador · acesso total</small></span><span className="tutorial-chip">tudo liberado</span></div>
+      <div className="admin-row"><span><strong>moderador-exemplo</strong><small>moderador · só Artigos e Mídia</small></span><span className="tutorial-chip">sem Menu/Aparência</span></div>
+      <p className="form-help">Exemplo: moderador só de conteúdo não vê Menu, Aparência nem Equipe — só o que você liberar.</p>
     </div>
   )
   return (
-    <div className="tutorial-preview tutorial-row">
-      {['◈ Central', 'Artigos', '+ Novo registro', 'Categorias', 'Mídia', 'Dados Core', '☰ Menu', 'Aparência', '🛡 Equipe'].map((tab) => <span key={tab} className="tutorial-chip">{tab}</span>)}
+    <div className="tutorial-preview">
+      <div className="tutorial-row">
+        {['◈ Central', 'Artigos', '+ Novo registro', 'Categorias', 'Mídia', 'Dados Core', '☰ Menu', 'Aparência e Textos', '🛡 Equipe / Acessos', '🎓 Tutorial'].map((tab) => <span key={tab} className="tutorial-chip">{tab}</span>)}
+      </div>
+      <img src="/assets/aol-wiki-wallpaper.jpg" alt="Visual real da AOL Wiki" className="tutorial-wide" />
+      <p className="form-help">Visual real da home da Wiki que este painel controla.</p>
     </div>
   )
 }
