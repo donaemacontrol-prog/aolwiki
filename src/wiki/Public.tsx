@@ -221,7 +221,6 @@ export function Home({ data }: { data: PublicData }) {
   return (
     <div className="home-page">
       <section className="wiki-hero">
-        <div className="hero-wallpaper" />
         <div className="hero-copy">
           <span className="eyebrow">{texts.heroEyebrow || t(lang, 'heroEyebrow')}</span>
           <h1>{texts.heroTitle || 'Adventure of Liberty Wiki.'}</h1>
@@ -230,7 +229,6 @@ export function Home({ data }: { data: PublicData }) {
             <Link to="/encyclopedia" className="gold-button">{texts.heroButton1 || t(lang, 'exploreEncyclopedia')}</Link>
           </div>
         </div>
-        <img className="hero-logo" src="https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp" alt="Adventure of Liberty" />
       </section>
       <section className="home-content">
         <div className="section-heading">
