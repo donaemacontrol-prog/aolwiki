@@ -221,7 +221,6 @@ export function Home({ data }: { data: PublicData }) {
     <div className="home-page">
       <section className="wiki-hero">
         <div className="hero-copy">
-          <span className="eyebrow">{texts.heroEyebrow || t(lang, 'heroEyebrow')}</span>
           <h1>{texts.heroTitle || 'Adventure of Liberty Wiki.'}</h1>
           <p>{texts.heroSubtitle || t(lang, 'heroSubtitle')}</p>
           <div className="hero-actions">

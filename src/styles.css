@@ -525,3 +525,7 @@ img { max-width: 100%; }
   .admin-tabs a.active { color: var(--gold-deep); background: var(--blue-soft); }
 }
 .wiki-hero { min-height: 0; padding: 64px clamp(30px,7vw,110px); }
+.wiki-hero { padding: 34px clamp(24px,6vw,70px); background: linear-gradient(105deg, #26495a, #386477); }
+.hero-copy h1 { font-size: clamp(28px,4vw,42px); margin: 0 0 8px; }
+.hero-copy p { font-size: 15.5px; margin: 0 0 18px; }
+.hero-actions .gold-button { min-height: 36px; padding: 8px 14px; font-size: 11px; }
