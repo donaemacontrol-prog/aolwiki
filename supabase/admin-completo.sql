@@ -45,3 +45,73 @@ where slug in ('book-of-lore','wars','merge-shops','mini-games','enhancements','
 -- 6) Dados Core editaveis com cor e descricao (raridade etc. em Cinzel colorido).
 alter table public.wiki_core_options add column if not exists color text;
 alter table public.wiki_core_options add column if not exists description text;
+
+-- 7) Permissoes por area no banco: moderador autorizado cria/edita posts etc.
+-- (funcao has_wiki_permission + politicas por permissao; ver historico 2026-12-13)
+create or replace function public.has_wiki_permission(perm text)
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (select 1 from public.wiki_admins where user_id = auth.uid())
+      or exists (
+        select 1 from public.wiki_team_profiles
+        where user_id = auth.uid() and active = true
+          and coalesce((permissions ->> perm)::boolean, false) = true
+      );
+$$;
+grant execute on function public.has_wiki_permission(text) to authenticated, anon;
+
+drop policy if exists "wiki admins manage entries" on public.wiki_entries;
+create policy "wiki team with articles manage entries" on public.wiki_entries
+  for all to authenticated
+  using (public.has_wiki_permission('articles'))
+  with check (public.has_wiki_permission('articles'));
+drop policy if exists "wiki entries published are publicly readable" on public.wiki_entries;
+create policy "wiki entries published are publicly readable" on public.wiki_entries
+  for select to public
+  using (status = 'published' or public.has_wiki_permission('articles'));
+
+drop policy if exists "wiki admins manage categories" on public.wiki_categories;
+create policy "wiki team with categories manage categories" on public.wiki_categories
+  for all to authenticated
+  using (public.has_wiki_permission('categories'))
+  with check (public.has_wiki_permission('categories'));
+
+drop policy if exists "wiki admins manage media" on public.wiki_media;
+create policy "wiki team with media manage media" on public.wiki_media
+  for all to authenticated
+  using (public.has_wiki_permission('media') or public.has_wiki_permission('articles'))
+  with check (public.has_wiki_permission('media') or public.has_wiki_permission('articles'));
+
+drop policy if exists "wiki admins manage core options" on public.wiki_core_options;
+create policy "wiki team with core manage core options" on public.wiki_core_options
+  for all to authenticated
+  using (public.has_wiki_permission('core'))
+  with check (public.has_wiki_permission('core'));
+
+drop policy if exists "wiki admins manage settings" on public.wiki_settings;
+create policy "wiki team with appearance manage settings" on public.wiki_settings
+  for all to authenticated
+  using (public.has_wiki_permission('appearance'))
+  with check (public.has_wiki_permission('appearance'));
+
+drop policy if exists "wiki admins manage team profiles" on public.wiki_team_profiles;
+create policy "wiki team with team manage team profiles" on public.wiki_team_profiles
+  for all to authenticated
+  using (public.has_wiki_permission('team'))
+  with check (public.has_wiki_permission('team'));
+
+select tablename, policyname, cmd from pg_policies where schemaname='public' and tablename like 'wiki_%' order by tablename, cmd;
+drop policy if exists "wiki media authenticated insert" on storage.objects;
+create policy "wiki media authenticated insert" on storage.objects for insert to authenticated
+  with check (bucket_id = 'wiki-media' and (public.has_wiki_permission('media') or public.has_wiki_permission('articles') or public.has_wiki_permission('appearance')));
+drop policy if exists "wiki media authenticated update" on storage.objects;
+create policy "wiki media authenticated update" on storage.objects for update to authenticated
+  using (bucket_id = 'wiki-media' and (public.has_wiki_permission('media') or public.has_wiki_permission('articles')))
+  with check (bucket_id = 'wiki-media' and (public.has_wiki_permission('media') or public.has_wiki_permission('articles')));
+drop policy if exists "wiki media authenticated delete" on storage.objects;
+create policy "wiki media authenticated delete" on storage.objects for delete to authenticated
+  using (bucket_id = 'wiki-media' and public.has_wiki_permission('media'));
