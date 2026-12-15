@@ -10,7 +10,16 @@ import { del } from '@vercel/blob'
 
 const MAX_BYTES = 50 * 1024 * 1024
 const env = (n) => String(process.env[n] || '').trim()
-const blobConfigured = () => Boolean(env('BLOB_READ_WRITE_TOKEN') || env('BLOB_STORE_ID'))
+/* Store da Wiki criado com prefixo customizado AOLWIKI (aolwiki-blob):
+   envs AOLWIKI_STORE_ID/AOLWIKI_READ_WRITE_TOKEN. A lib só lê os nomes
+   padrão, então mapeamos antes de qualquer chamada ao Blob. */
+if (!env('BLOB_STORE_ID') && env('AOLWIKI_STORE_ID')) process.env.BLOB_STORE_ID = env('AOLWIKI_STORE_ID')
+if (!env('BLOB_READ_WRITE_TOKEN') && env('AOLWIKI_READ_WRITE_TOKEN')) process.env.BLOB_READ_WRITE_TOKEN = env('AOLWIKI_READ_WRITE_TOKEN')
+const blobConfigured = () => Boolean(env('BLOB_READ_WRITE_TOKEN') || env('BLOB_STORE_ID') || env('AOLWIKI_READ_WRITE_TOKEN') || env('AOLWIKI_STORE_ID'))
+const blobOptions = () => ({
+  ...(env('AOLWIKI_STORE_ID') || env('BLOB_STORE_ID') ? { storeId: env('AOLWIKI_STORE_ID') || env('BLOB_STORE_ID') } : {}),
+  ...(env('AOLWIKI_READ_WRITE_TOKEN') || env('BLOB_READ_WRITE_TOKEN') ? { token: env('AOLWIKI_READ_WRITE_TOKEN') || env('BLOB_READ_WRITE_TOKEN') } : {}),
+})
 const supabaseUrl = () => env('VITE_SUPABASE_URL') || env('SUPABASE_URL')
 const anonKey = () => env('VITE_SUPABASE_PUBLISHABLE_KEY') || env('SUPABASE_ANON_KEY')
 
@@ -57,7 +66,7 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'url inválida' })
     }
     try {
-      await del(body.url)
+      await del(body.url, blobOptions())
       return res.status(200).json({ ok: true })
     } catch (e) {
       return res.status(400).json({ error: String(e?.message || e || 'delete_failed') })
