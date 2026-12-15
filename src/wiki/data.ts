@@ -12,9 +12,39 @@ export function requireSupabase() {
   return supabase
 }
 
+/* Compressor automático (2026-12-14, pedido do Kaue): imagem raster
+   pesada (>300 KB) vira WebP qualidade 0.82, máx. 2560px no maior lado,
+   preservando transparência, antes de subir — economiza a franquia
+   gratuita do Blob e acelera a Wiki. GIF (animado), SVG e arquivo com
+   "qr" no nome (QR precisa de PNG nítido) nunca são comprimidos.
+   Qualquer falha na compressão devolve o arquivo original: o upload
+   nunca é bloqueado por causa do compressor. */
+async function compressImage(file: File): Promise<File> {
+  try {
+    if (file.size <= 300 * 1024) return file
+    if (!/^image\/(png|jpe?g|webp|bmp|avif)$/.test(file.type)) return file
+    if (/qr/i.test(file.name)) return file
+    const bitmap = await createImageBitmap(file)
+    const scale = Math.min(1, 2560 / Math.max(bitmap.width, bitmap.height))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale))
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale))
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return file
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    bitmap.close()
+    const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/webp', 0.82))
+    if (!blob || blob.size >= file.size) return file
+    return new File([blob], file.name.replace(/\.[^.]+$/, '') + '.webp', { type: 'image/webp' })
+  } catch {
+    return file
+  }
+}
+
 /** Faz upload da imagem (Vercel Blob; fallback bucket wiki-media) e registra em wiki_media. Retorna a URL pública. */
 export async function uploadWikiImage(file: File, folder = 'wiki'): Promise<string> {
   const client = requireSupabase()
+  file = await compressImage(file)
   if (!file.type.startsWith('image/')) throw new Error(`"${file.name}" não é uma imagem.`)
   if (file.size > 50 * 1024 * 1024) throw new Error(`"${file.name}" passa de 50 MB.`)
   const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'png'
