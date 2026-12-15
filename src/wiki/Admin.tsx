@@ -32,7 +32,7 @@ export function WikiLogin() {
   return (
     <div className="login-page">
       <div className="admin-form login-card">
-        <img className="login-logo" src="https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp" alt="Adventure of Liberty" />
+        <img className="login-logo" src="/assets/logo-aol.webp" alt="Adventure of Liberty" />
         <span className="eyebrow">AOL WIKI</span>
         <h1>Acesso administrativo</h1>
         <p>Entre para criar e publicar páginas do universo Adventure of Liberty.</p>
@@ -572,10 +572,20 @@ function MediaManager({ media, refresh, notify, fail }: {
     if (!window.confirm(`Excluir “${item.name}” da galeria e do armazenamento? Artigos que usam essa imagem vão ficar sem ela.`)) return
     try {
       const client = requireSupabase()
-      const path = storagePathFromUrl(item.url)
-      if (path) {
-        const { error: storageError } = await client.storage.from('wiki-media').remove([path])
-        if (storageError) throw storageError
+      if (/\.public\.blob\.vercel-storage\.com\//.test(item.url)) {
+        const { data: sessionData } = await client.auth.getSession()
+        const res = await fetch('/api/upload', {
+          method: 'DELETE',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ url: item.url, token: sessionData.session?.access_token || '' }),
+        })
+        if (!res.ok) throw new Error('Falha ao excluir o arquivo do armazenamento.')
+      } else {
+        const path = storagePathFromUrl(item.url)
+        if (path) {
+          const { error: storageError } = await client.storage.from('wiki-media').remove([path])
+          if (storageError) throw storageError
+        }
       }
       const { error } = await client.from('wiki_media').delete().eq('id', item.id)
       if (error) throw error
@@ -594,7 +604,7 @@ function MediaManager({ media, refresh, notify, fail }: {
           <input type="file" accept="image/*" multiple hidden disabled={busy} onChange={(e) => { if (e.target.files?.length) void upload(e.target.files); e.target.value = '' }} />
         </label>
       </div>
-      <p className="muted-note">{filtered.length} de {media.length} imagens · bucket público wiki-media (até 50 MB por imagem)</p>
+      <p className="muted-note">{filtered.length} de {media.length} imagens · armazenamento da Wiki (até 50 MB por imagem)</p>
       <div className="media-grid">
         {filtered.map((item) => (
           <figure className="media-item" key={item.id ?? item.url}>
@@ -994,7 +1004,7 @@ const TUTORIAL_CHAPTERS: { id: string; icon: string; title: string; path?: strin
 ]
 
 const TUTORIAL_FUNGO = 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/wiki/1797112943739-red-fungo.png'
-const TUTORIAL_LOGO = 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'
+const TUTORIAL_LOGO = '/assets/logo-aol.webp'
 
 function TutorialPreview({ kind }: { kind: string }) {
   if (kind === 'menu') return (

@@ -73,7 +73,7 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
   return (
     <header className="wiki-header" style={menuStyle}>
       <div className="header-inner">
-        <Link to="/" className="wiki-brand" onClick={closeMenu}><img src={settings?.logo_url || 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp'} alt={settings?.site_title || 'Adventure of Liberty'} /></Link>
+        <Link to="/" className="wiki-brand" onClick={closeMenu}><img src={settings?.logo_url || '/assets/logo-aol.webp'} alt={settings?.site_title || 'Adventure of Liberty'} /></Link>
         <nav className="top-nav">
           {menuItems.map((item) => renderItem(item))}
         </nav>
@@ -253,7 +253,7 @@ export function Home({ data }: { data: PublicData }) {
             <Link to="/encyclopedia" className="gold-button">{texts.heroButton1 || t(lang, 'exploreEncyclopedia')}</Link>
           </div>
         </div>
-        <img className="hero-logo-small" src="https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/branding/logo-aol.webp" alt="Adventure of Liberty" />
+        <img className="hero-logo-small" src="/assets/logo-aol.webp" alt="Adventure of Liberty" />
       </section>
       <section className="home-content">
         <div className="section-heading">

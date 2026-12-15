@@ -12,7 +12,7 @@ export function requireSupabase() {
   return supabase
 }
 
-/** Faz upload para o bucket público wiki-media e registra em wiki_media. Retorna a URL pública. */
+/** Faz upload da imagem (Vercel Blob; fallback bucket wiki-media) e registra em wiki_media. Retorna a URL pública. */
 export async function uploadWikiImage(file: File, folder = 'wiki'): Promise<string> {
   const client = requireSupabase()
   if (!file.type.startsWith('image/')) throw new Error(`"${file.name}" não é uma imagem.`)
@@ -20,12 +20,34 @@ export async function uploadWikiImage(file: File, folder = 'wiki'): Promise<stri
   const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : 'png'
   const base = slugify(file.name.replace(/\.[^.]+$/, '')) || 'imagem'
   const path = `${folder}/${Date.now()}-${base}.${ext}`
-  const { error: uploadError } = await client.storage.from('wiki-media').upload(path, file, { cacheControl: '3600', upsert: false })
-  if (uploadError) {
-    throw new Error(`Falha no upload de "${file.name}": ${uploadError.message}. Se for erro de permissão (RLS/policy), as políticas do bucket wiki-media ainda precisam ser aplicadas no Supabase.`)
+  let url = ''
+  /* Plano B (2026-12-14): upload novo vai para o Vercel Blob quando
+     configurado (GET /api/upload diz); sem Blob, caminho antigo no
+     Supabase Storage. Mesma UX nos dois casos. */
+  try {
+    const probe = await fetch('/api/upload', { cache: 'no-store' })
+    const probeJson = probe.ok ? await probe.json().catch(() => null) : null
+    if (probeJson?.blob) {
+      const { upload } = await import('@vercel/blob/client')
+      const { data: sessionData } = await client.auth.getSession()
+      const blob = await upload(`uploads/${path}`, file, {
+        access: 'public',
+        handleUploadUrl: '/api/upload',
+        clientPayload: sessionData.session?.access_token || '',
+      })
+      url = blob.url
+    }
+  } catch (err) {
+    throw new Error(`Falha no upload de "${file.name}": ${errorMessage(err)}`)
   }
-  const { data } = client.storage.from('wiki-media').getPublicUrl(path)
-  const url = data.publicUrl
+  if (!url) {
+    const { error: uploadError } = await client.storage.from('wiki-media').upload(path, file, { cacheControl: '3600', upsert: false })
+    if (uploadError) {
+      throw new Error(`Falha no upload de "${file.name}": ${uploadError.message}. Se for erro de permissão (RLS/policy), as políticas do bucket wiki-media ainda precisam ser aplicadas no Supabase.`)
+    }
+    const { data } = client.storage.from('wiki-media').getPublicUrl(path)
+    url = data.publicUrl
+  }
   const { error: mediaError } = await client.from('wiki_media').insert({ name: file.name, url, alt_text: '', folder })
   if (mediaError) {
     // A imagem já subiu; avisa sem perder a URL.
