@@ -5,8 +5,8 @@
    caminho antigo (bucket wiki-media), sem quebrar nada.
    Segurança: token de upload só após validar a sessão Supabase da Wiki e
    permissão de artigos/mídia (wiki_team_profiles) ou linha em wiki_admins. */
-import { handleUpload } from '@vercel/blob/client'
-import { del } from '@vercel/blob'
+import { handleUploadPresigned } from '@vercel/blob/client'
+import { del, issueSignedToken } from '@vercel/blob'
 
 const MAX_BYTES = 50 * 1024 * 1024
 const env = (n) => String(process.env[n] || '').trim()
@@ -83,16 +83,25 @@ export default async function handler(req, res) {
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
     })
-    const json = await handleUpload({
+    /* Presigned (não handleUpload clássico): a conexão OIDC
+       (AOLWIKI_STORE_ID) não tem BLOB_READ_WRITE_TOKEN e o handshake
+       clássico falha com "No read-write token found" — mesma causa do
+       fallback silencioso no site principal em 2026-12-14.
+       handleUploadPresigned + issueSignedToken funciona com OIDC e
+       com token clássico. */
+    const json = await handleUploadPresigned({
       body,
       request,
-      onBeforeGenerateToken: async (pathname, clientPayload) => {
+      getSignedToken: async (pathname, clientPayload) => {
         if (!String(pathname || '').startsWith('uploads/')) throw new Error('pathname inválido')
         if (!(await authorize(clientPayload))) throw new Error('não autorizado')
         return {
-          allowedContentTypes: ['image/*'],
-          maximumSizeInBytes: MAX_BYTES,
-          addRandomSuffix: false,
+          token: await issueSignedToken({ pathname, operations: ['put'], ...blobOptions() }),
+          urlOptions: {
+            allowedContentTypes: ['image/*'],
+            maximumSizeInBytes: MAX_BYTES,
+            addRandomSuffix: false,
+          },
         }
       },
       onUploadCompleted: async () => { /* registro em wiki_media é do painel */ },

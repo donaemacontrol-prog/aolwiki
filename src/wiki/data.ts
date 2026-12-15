@@ -22,15 +22,17 @@ export async function uploadWikiImage(file: File, folder = 'wiki'): Promise<stri
   const path = `${folder}/${Date.now()}-${base}.${ext}`
   let url = ''
   /* Plano B (2026-12-14): upload novo vai para o Vercel Blob quando
-     configurado (GET /api/upload diz); sem Blob, caminho antigo no
+     configurado (GET /api/upload diz), via presigned (OIDC); com Blob
+     ligado, falha vira erro visível, sem cair escondido no Supabase;
+     só sem Blob configurado usa o caminho antigo no
      Supabase Storage. Mesma UX nos dois casos. */
   try {
     const probe = await fetch('/api/upload', { cache: 'no-store' })
     const probeJson = probe.ok ? await probe.json().catch(() => null) : null
     if (probeJson?.blob) {
-      const { upload } = await import('@vercel/blob/client')
+      const { uploadPresigned } = await import('@vercel/blob/client')
       const { data: sessionData } = await client.auth.getSession()
-      const blob = await upload(`uploads/${path}`, file, {
+      const blob = await uploadPresigned(`uploads/${path}`, file, {
         access: 'public',
         handleUploadUrl: '/api/upload',
         clientPayload: sessionData.session?.access_token || '',
