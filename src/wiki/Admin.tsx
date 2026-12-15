@@ -1003,7 +1003,7 @@ const TUTORIAL_CHAPTERS: { id: string; icon: string; title: string; path?: strin
   ] },
 ]
 
-const TUTORIAL_FUNGO = 'https://qwvrpqcdwshxokknyicp.supabase.co/storage/v1/object/public/wiki-media/wiki/1797112943739-red-fungo.png'
+const TUTORIAL_FUNGO = '/media/1797112943739-red-fungo.webp'
 const TUTORIAL_LOGO = '/assets/logo-aol.webp'
 
 function TutorialPreview({ kind }: { kind: string }) {
