@@ -56,10 +56,25 @@ export async function uploadWikiImage(file: File, folder = 'wiki'): Promise<stri
      ligado, falha vira erro visível, sem cair escondido no Supabase;
      só sem Blob configurado usa o caminho antigo no
      Supabase Storage. Mesma UX nos dois casos. */
+  /* Sonda com retry (2026-12-16): falha transitória da sonda NÃO pode
+     mandar o upload escondido pro Supabase (foi assim que 2 uploads de
+     2026-12-15 caíram no Storage). 3 tentativas com espera curta; se
+     nenhuma confirmar, erro visível pedindo tentar de novo. Fallback
+     Supabase só quando a API responde explicitamente blob:false. */
+  let blobConfigured: boolean | null = null
+  for (let attempt = 0; attempt < 3 && blobConfigured === null; attempt++) {
+    if (attempt > 0) await new Promise(resolve => setTimeout(resolve, attempt * 800))
+    try {
+      const probe = await fetch('/api/upload', { cache: 'no-store' })
+      const probeJson = probe.ok ? await probe.json().catch(() => null) : null
+      if (probeJson && typeof probeJson.blob === 'boolean') blobConfigured = probeJson.blob
+    } catch { /* tenta de novo */ }
+  }
+  if (blobConfigured === null) {
+    throw new Error(`Não consegui confirmar o armazenamento de imagens (Blob) para "${file.name}". Nada foi enviado — confira a conexão e tente de novo em instantes.`)
+  }
   try {
-    const probe = await fetch('/api/upload', { cache: 'no-store' })
-    const probeJson = probe.ok ? await probe.json().catch(() => null) : null
-    if (probeJson?.blob) {
+    if (blobConfigured) {
       const { uploadPresigned } = await import('@vercel/blob/client')
       const { data: sessionData } = await client.auth.getSession()
       const blob = await uploadPresigned(`uploads/${path}`, file, {
