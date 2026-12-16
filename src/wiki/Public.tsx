@@ -73,7 +73,7 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
   return (
     <header className="wiki-header" style={menuStyle}>
       <div className="header-inner">
-        <Link to="/" className="wiki-brand" onClick={closeMenu}><img src={settings?.logo_url || '/assets/logo-aol.webp'} alt={settings?.site_title || 'Adventure of Liberty'} /></Link>
+        <Link to="/" className="wiki-brand" onClick={closeMenu}><img src={settings?.logo_url || 'https://www.adventureofliberty.com/assets/logo-aol-2026.webp'} alt={settings?.site_title || 'Adventure of Liberty'} /></Link>
         <nav className="top-nav">
           {menuItems.map((item) => renderItem(item))}
         </nav>
@@ -219,6 +219,7 @@ export function Layout({ children, data }: { children: ReactNode; data: PublicDa
         <main className="wiki-main">{children}</main>
       </div>
       <footer className="wiki-footer">
+        <img className="footer-logo" src="https://www.adventureofliberty.com/assets/logo-aol-2026.webp" alt="Adventure of Liberty" />
         <span>{data.texts.footerLeft || `© ${data.settings?.site_title || 'Adventure of Liberty Wiki'}`}</span>
         <span>{data.texts.footerRight || t(lang, 'footerRight')}</span>
       </footer>
@@ -253,7 +254,7 @@ export function Home({ data }: { data: PublicData }) {
             <Link to="/encyclopedia" className="gold-button">{texts.heroButton1 || t(lang, 'exploreEncyclopedia')}</Link>
           </div>
         </div>
-        <img className="hero-logo-small" src="/assets/logo-aol.webp" alt="Adventure of Liberty" />
+        <img className="hero-logo-small" src="https://www.adventureofliberty.com/assets/logo-aol-2026.webp" alt="Adventure of Liberty" />
       </section>
       <section className="home-content">
         <div className="section-heading">

@@ -32,7 +32,7 @@ export function WikiLogin() {
   return (
     <div className="login-page">
       <div className="admin-form login-card">
-        <img className="login-logo" src="/assets/logo-aol.webp" alt="Adventure of Liberty" />
+        <img className="login-logo" src="https://www.adventureofliberty.com/assets/logo-aol-2026.webp" alt="Adventure of Liberty" />
         <span className="eyebrow">AOL WIKI</span>
         <h1>Acesso administrativo</h1>
         <p>Entre para criar e publicar páginas do universo Adventure of Liberty.</p>
@@ -1004,7 +1004,7 @@ const TUTORIAL_CHAPTERS: { id: string; icon: string; title: string; path?: strin
 ]
 
 const TUTORIAL_FUNGO = '/media/1797112943739-red-fungo.webp'
-const TUTORIAL_LOGO = '/assets/logo-aol.webp'
+const TUTORIAL_LOGO = 'https://www.adventureofliberty.com/assets/logo-aol-2026.webp'
 
 function TutorialPreview({ kind }: { kind: string }) {
   if (kind === 'menu') return (
@@ -1097,7 +1097,7 @@ function TutorialPreview({ kind }: { kind: string }) {
     <div className="tutorial-preview">
       <div className="tutorial-banners">
         <figure><img src={TUTORIAL_FUNGO} alt="Red Fungo" /><figcaption>red-fungo.png</figcaption></figure>
-        <figure><img src={TUTORIAL_LOGO} alt="Logo AOL" /><figcaption>logo-aol.webp</figcaption></figure>
+        <figure><img src={TUTORIAL_LOGO} alt="Logo AOL" /><figcaption>logo-aol-2026.webp</figcaption></figure>
         <figure><img src="/assets/aol-wiki-wallpaper.jpg" alt="Wallpaper" /><figcaption>wallpaper da home</figcaption></figure>
       </div>
       <p className="form-help">Imagens reais que já estão na galeria da Wiki.</p>
