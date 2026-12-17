@@ -525,9 +525,15 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
         <p className="form-help">Categoria nova entra no fim do grupo automaticamente e aparece na lateral, na Enciclopédia e na home. Para mudar a posição depois, use a aba ↕ Ordem.</p>
         <label>Título<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
         <label>Slug<input value={form.slug} onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })} placeholder="Gerado automaticamente" /></label>
-        <label>Grupo<input value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} list="category-groups" placeholder="Mundo, Itens ou um grupo novo" />
-          <datalist id="category-groups">{groupNames.map((g) => <option key={g} value={g} />)}</datalist>
+        <label>Grupo
+          <select value={groupNames.includes(form.group) ? form.group : '__novo__'} onChange={(e) => setForm({ ...form, group: e.target.value === '__novo__' ? '' : e.target.value })}>
+            {groupNames.map((g) => <option key={g} value={g}>{g}</option>)}
+            <option value="__novo__">＋ Criar um grupo…</option>
+          </select>
         </label>
+        {!groupNames.includes(form.group) && (
+          <label>Nome do grupo novo<input autoFocus value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} placeholder="Ex.: Eventos especiais" required /></label>
+        )}
         <label>Descrição<textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
         <ImageField label="Ícone da categoria (imagem upada)" value={form.icon_url ?? ''} onChange={(url) => setForm({ ...form, icon_url: url || null })} folder="icons" />
         <div className="form-actions">
