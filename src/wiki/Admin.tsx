@@ -48,14 +48,15 @@ export function WikiLogin() {
   )
 }
 
-type Section = 'central' | 'artigos' | 'studio' | 'categorias' | 'midia' | 'core' | 'menu' | 'aparencia' | 'equipe' | 'tutorial'
+type Section = 'central' | 'artigos' | 'studio' | 'categorias' | 'ordem' | 'midia' | 'core' | 'menu' | 'aparencia' | 'equipe' | 'tutorial'
 const SECTION_PERMISSION: Record<Section, keyof WikiPermissions | null> = {
-  central: null, artigos: 'articles', studio: 'articles', categorias: 'categories',
+  central: null, artigos: 'articles', studio: 'articles', categorias: 'categories', ordem: 'categories',
   midia: 'media', core: 'core', menu: 'appearance', aparencia: 'appearance', equipe: 'team', tutorial: null,
 }
 function sectionFromPath(pathname: string): Section {
   if (pathname.includes('/studio')) return 'studio'
   if (pathname.includes('/artigos')) return 'artigos'
+  if (pathname.includes('/ordem')) return 'ordem'
   if (pathname.includes('/categorias') || pathname.includes('/categories')) return 'categorias'
   if (pathname.includes('/midia') || pathname.includes('/media')) return 'midia'
   if (pathname.includes('/core')) return 'core'
@@ -212,7 +213,10 @@ export function Admin({ data, reload, permissions, userLabel }: {
       { section: 'artigos' as Section, label: 'Artigos', path: '/admin/artigos', badge: visibleEntries.length },
       { section: 'studio' as Section, label: '+ Novo registro', path: '/admin/studio' },
     ] : []),
-    ...(permissions.categories ? [{ section: 'categorias' as Section, label: 'Categorias', path: '/admin/categorias', badge: data.categories.length }] : []),
+    ...(permissions.categories ? [
+      { section: 'categorias' as Section, label: 'Categorias', path: '/admin/categorias', badge: data.categories.length },
+      { section: 'ordem' as Section, label: '↕ Ordem', path: '/admin/ordem' },
+    ] : []),
     ...(permissions.media ? [{ section: 'midia' as Section, label: 'Mídia', path: '/admin/midia', badge: media.length }] : []),
     ...(permissions.core ? [{ section: 'core' as Section, label: 'Dados Core', path: '/admin/core' }] : []),
     ...(permissions.appearance ? [
@@ -300,6 +304,9 @@ export function Admin({ data, reload, permissions, userLabel }: {
               )}
               {section === 'categorias' && (
                 <CategoriesManager categories={data.categories} refresh={refreshAll} notify={notify} fail={fail} />
+              )}
+              {section === 'ordem' && (
+                <CategoryOrderManager categories={data.categories} refresh={refreshAll} notify={notify} fail={fail} />
               )}
               {section === 'midia' && (
                 <MediaManager media={media} refresh={refreshAll} notify={notify} fail={fail} />
@@ -474,7 +481,8 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
     event.preventDefault()
     setBusy(true)
     try {
-      const payload = { ...form, title: form.title.trim(), slug: form.slug || slugify(form.title) }
+      const nextOrder = Math.max(0, ...categories.filter((c) => groupLabel(c.group) === groupLabel(form.group)).map((c) => c.sort_order)) + 10
+      const payload = { ...form, title: form.title.trim(), slug: form.slug || slugify(form.title), sort_order: form.id ? form.sort_order : nextOrder }
       if (!payload.title || !payload.slug) throw new Error('Preencha o título da categoria.')
       const client = requireSupabase()
       const { error } = form.id
@@ -514,13 +522,12 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
     <div className="admin-editor single-editor">
       <form className="admin-form" onSubmit={submit}>
         <h2>{form.id ? 'Editar categoria' : 'Nova categoria'}</h2>
-        <p className="form-help">Categoria nova aparece automaticamente na lateral, na Enciclopédia e na home — sem mexer em código.</p>
+        <p className="form-help">Categoria nova entra no fim do grupo automaticamente e aparece na lateral, na Enciclopédia e na home. Para mudar a posição depois, use a aba ↕ Ordem.</p>
         <label>Título<input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required /></label>
         <label>Slug<input value={form.slug} onChange={(e) => setForm({ ...form, slug: slugify(e.target.value) })} placeholder="Gerado automaticamente" /></label>
         <label>Grupo<input value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} list="category-groups" placeholder="Mundo, Itens ou um grupo novo" />
           <datalist id="category-groups">{groupNames.map((g) => <option key={g} value={g} />)}</datalist>
         </label>
-        <label>Ordem<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
         <label>Descrição<textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
         <ImageField label="Ícone da categoria (imagem upada)" value={form.icon_url ?? ''} onChange={(url) => setForm({ ...form, icon_url: url || null })} folder="icons" />
         <div className="form-actions">
@@ -534,10 +541,8 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
             <h3 className="manager-group-title">{group.title}</h3>
             {group.categories.map((category) => (
               <div className="admin-row" key={category.slug}>
-                <span className="category-row-name">{category.icon_url && <img className="category-icon" src={category.icon_url} alt="" />}<span><strong>{categoryTitle(category)}</strong><small>/{category.slug} · ordem {category.sort_order}{category.description ? ` · ${category.description}` : ''}</small></span></span>
+                <span className="category-row-name">{category.icon_url && <img className="category-icon" src={category.icon_url} alt="" />}<span><strong>{categoryTitle(category)}</strong><small>/{category.slug} · posição automática{category.description ? ` · ${category.description}` : ''}</small></span></span>
                 <div className="admin-row-actions">
-                  <button type="button" title="Subir" onClick={() => void move(category, -1)}>↑</button>
-                  <button type="button" title="Descer" onClick={() => void move(category, 1)}>↓</button>
                   <button type="button" onClick={() => setForm({ ...category, group: groupLabel(category.group) })}>Editar</button>
                   <button type="button" className="danger" onClick={() => void remove(category)}>Excluir</button>
                 </div>
@@ -546,6 +551,53 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
           </div>
         ))}
       </div>
+    </div>
+  )
+}
+
+function CategoryOrderManager({ categories, refresh, notify, fail }: {
+  categories: WikiCategory[]; refresh: () => Promise<void>; notify: (m: string) => void; fail: (e: unknown) => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const groups = groupCategories(categories)
+  const move = async (category: WikiCategory, dir: -1 | 1) => {
+    const siblings = [...(groups.find((g) => g.categories.some((c) => c.slug === category.slug))?.categories ?? [])]
+      .sort((a, b) => a.sort_order - b.sort_order)
+    const index = siblings.findIndex((c) => c.slug === category.slug)
+    const other = siblings[index + dir]
+    if (!other || busy) return
+    setBusy(true)
+    try {
+      const client = requireSupabase()
+      // renumera o grupo inteiro de 10 em 10 na nova ordem (sem empate)
+      const reordered = [...siblings]
+      reordered[index] = other; reordered[index + dir] = category
+      for (let i = 0; i < reordered.length; i += 1) {
+        const { error } = await client.from('wiki_categories').update({ sort_order: (i + 1) * 10 }).eq('slug', reordered[i].slug)
+        if (error) throw error
+      }
+      notify(`Ordem atualizada: “${categoryTitle(category)}” ${dir < 0 ? 'subiu' : 'desceu'}.`)
+      await refresh()
+    } catch (err) { fail(err) } finally { setBusy(false) }
+  }
+  return (
+    <div className="admin-list">
+      <h2>Ordem das categorias</h2>
+      <p className="form-help">Categoria nova entra no fim do grupo sozinha. Aqui você muda a posição com ↑ ↓ — vale pro menu lateral, hambúrguer e Enciclopédia na hora.</p>
+      {groups.map((group) => (
+        <div key={group.slug}>
+          <h3 className="manager-group-title">{group.title}</h3>
+          {[...group.categories].sort((a, b) => a.sort_order - b.sort_order).map((category, index, arr) => (
+            <div className="admin-row" key={category.slug}>
+              <span className="category-row-name"><b>{index + 1}.</b>{category.icon_url && <img className="category-icon" src={category.icon_url} alt="" />}<span><strong>{categoryTitle(category)}</strong><small>/{category.slug}</small></span></span>
+              <div className="admin-row-actions">
+                <button type="button" title="Subir" disabled={busy || index === 0} onClick={() => void move(category, -1)}>↑ Subir</button>
+                <button type="button" title="Descer" disabled={busy || index === arr.length - 1} onClick={() => void move(category, 1)}>↓ Descer</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
     </div>
   )
 }
@@ -696,8 +748,7 @@ function CoreManager({ coreOptions, refresh, notify, fail }: {
               <input value={form.color} onChange={(e) => setForm({ ...form, color: e.target.value })} placeholder="#9a6a24" />
             </span>
           </label>
-          <label>Ordem<input type="number" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Number(e.target.value) })} /></label>
-        </div>
+          </div>
         <div className="core-preview">
           <small>PRÉVIA NA PÁGINA</small>
           <span className="core-badge" style={{ color: form.color }}>{form.name || 'Nome do registro'}</span>
