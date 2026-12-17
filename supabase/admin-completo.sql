@@ -115,3 +115,6 @@ create policy "wiki media authenticated update" on storage.objects for update to
 drop policy if exists "wiki media authenticated delete" on storage.objects;
 create policy "wiki media authenticated delete" on storage.objects for delete to authenticated
   using (bucket_id = 'wiki-media' and public.has_wiki_permission('media'));
+
+-- 8) Grupo de categoria livre (Mundo/Itens/qualquer grupo novo) - 2026-12-17
+alter table public.wiki_categories drop constraint if exists wiki_categories_group_check;
