@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/entry/:slug",
+      "destination": "/api/pagina?slug=:slug"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
