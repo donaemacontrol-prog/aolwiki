@@ -1,7 +1,6 @@
 /* AOL Wiki — metas de compartilhamento por artigo.
    Serve o index.html do SPA com título/descrição/capa do próprio artigo
    (og/twitter), para o link colado mostrar a descrição certa. */
-"use strict";
 
 const BASE = "https://aolwiki.vercel.app";
 const SUPABASE_URL = "https://qwvrpqcdwshxokknyicp.supabase.co";
@@ -36,7 +35,7 @@ async function artigo(slug) {
   } catch (e) { return null; }
 }
 
-module.exports = async (req, res) => {
+export default async function handler(req, res) {
   const slug = String((req.query && req.query.slug) || "");
   const host = req.headers["x-forwarded-host"] || req.headers.host || "aolwiki.vercel.app";
   let html = "";
@@ -71,7 +70,9 @@ module.exports = async (req, res) => {
   ].join("\n    ");
   html = html
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(titulo)}</title>`)
-    .replace(/<meta name="description"[^>]*>/, metas);
+    .replace(/\s*<meta (?:name="description"|property="og:[^"]*"|name="twitter:[^"]*")[^>]*>/g, "")
+    .replace(/\s*<link rel="canonical"[^>]*>/g, "")
+    .replace("</title>", "</title>\n    " + metas);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=300, stale-while-revalidate=86400");
   res.status(200).send(html);
