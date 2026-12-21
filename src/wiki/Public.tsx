@@ -453,17 +453,19 @@ export function TagPage({ data }: { data: PublicData }) {
   )
 }
 
-export function FilterPage({ data, kind }: { data: PublicData; kind: 'raridade' | 'rank' }) {
+export function FilterPage({ data, kind }: { data: PublicData; kind: 'raridade' | 'rank' | 'tipo-arma' }) {
   const params = useParams()
   const value = decodeURIComponent(params.value ?? '')
   const entries = data.entries.filter((e) => kind === 'raridade'
     ? (e.metadata?.rarity ?? '').toLowerCase() === value.toLowerCase()
-    : (e.metadata?.rankRequirement ?? '').toLowerCase() === value.toLowerCase())
-  const title = kind === 'raridade' ? `Raridade: ${value}` : `Itens de ${value}`
+    : kind === 'rank'
+      ? (e.metadata?.rankRequirement ?? '').toLowerCase() === value.toLowerCase()
+      : (e.metadata?.weaponType ?? '').toLowerCase() === value.toLowerCase())
+  const title = kind === 'raridade' ? `Raridade: ${value}` : kind === 'rank' ? `Itens de ${value}` : `Armas: ${value}`
   return (
     <div className="page-content">
       <div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>{title}</div>
-      <div className="page-intro compact"><span className="eyebrow">{kind === 'raridade' ? 'RARIDADE' : 'RANK'}</span><h1>{value}</h1><p>{entries.length} item(ns) {kind === 'raridade' ? `com a raridade ${value}` : `que exigem ${value}`}.</p></div>
+      <div className="page-intro compact"><span className="eyebrow">{kind === 'raridade' ? 'RARIDADE' : kind === 'rank' ? 'RANK' : 'TIPO DE ARMA'}</span><h1>{value}</h1><p>{entries.length} item(ns) {kind === 'raridade' ? `com a raridade ${value}` : kind === 'rank' ? `que exigem ${value}` : `do tipo ${value}`}.</p></div>
       {entries.length ? <div className="entry-card-grid">{entries.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}</div>
         : <div className="empty-wiki"><p>Nenhum item encontrado ainda.</p></div>}
     </div>
@@ -597,6 +599,7 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
   row(t(lang, 'price'), meta.price)
   row(t(lang, 'sellback'), meta.sellback)
   if (meta.weapon) row(t(lang, 'weapon'), <LinkedText text={meta.weapon} entries={allEntries} />)
+  if (meta.weaponType) row('Tipo de arma', <Link className="inline-entry-link" to={`/tipo-arma/${encodeURIComponent(meta.weaponType)}`}>{meta.weaponType}</Link>)
   row(t(lang, 'weaponDamage'), meta.weaponDamage)
   row(t(lang, 'statModel'), meta.statModel)
   row(t(lang, 'locationType'), meta.locationType)

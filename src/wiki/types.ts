@@ -104,6 +104,7 @@ export type EntryMetadata = {
   specialEffects?: string
   statModel?: string
   weaponDamage?: string
+  weaponType?: string
   curiosities?: string
   seeAlso?: LinkedRef[]
   customFields?: CustomField[]

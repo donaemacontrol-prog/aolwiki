@@ -129,6 +129,7 @@ function App() {
       <Route path="/tag/:tag" element={<TagPage data={data} />} />
       <Route path="/raridade/:value" element={<FilterPage data={data} kind="raridade" />} />
       <Route path="/rank/:value" element={<FilterPage data={data} kind="rank" />} />
+      <Route path="/tipo-arma/:value" element={<FilterPage data={data} kind="tipo-arma" />} />
       <Route path="/new-releases" element={<Releases data={data} />} />
       <Route path="/admin" element={adminElement} />
       <Route path="/admin/artigos" element={adminElement} />

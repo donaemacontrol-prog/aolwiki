@@ -644,7 +644,14 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
                 <Field label="Bônus"><input value={meta.bonus ?? ''} onChange={(e) => updateMeta({ bonus: e.target.value })} placeholder="Ex.: bônus que a montaria concede" /></Field>
               </>) : (<>
                 <Field label="Dano"><input value={meta.damage ?? ''} onChange={(e) => updateMeta({ damage: e.target.value })} /></Field>
-                <Field label="Dano da arma"><input value={meta.weaponDamage ?? ''} onChange={(e) => updateMeta({ weaponDamage: e.target.value })} placeholder="Ex.: 75%" /></Field>
+                <Field label="Tipo de arma">
+                <select value={meta.weaponType ?? ''} onChange={(e) => updateMeta({ weaponType: e.target.value })}>
+                  <option value="">— selecionar tipo de arma —</option>
+                  {['Espada','Machado','Arco','Adaga','Manopla','Arma de Fogo','Pistola','Maça','Arma de Haste','Rifle','Cajado','Varinha','Chicote'].map((wt) => <option key={wt} value={wt}>{wt}</option>)}
+                  {meta.weaponType && !['Espada','Machado','Arco','Adaga','Manopla','Arma de Fogo','Pistola','Maça','Arma de Haste','Rifle','Cajado','Varinha','Chicote'].includes(meta.weaponType) && <option value={meta.weaponType}>{meta.weaponType}</option>}
+                </select>
+              </Field>
+              <Field label="Dano da arma"><input value={meta.weaponDamage ?? ''} onChange={(e) => updateMeta({ weaponDamage: e.target.value })} placeholder="Ex.: 75%" /></Field>
                 <Field label="Defesa"><input value={meta.defense ?? ''} onChange={(e) => updateMeta({ defense: e.target.value })} /></Field>
               </>)}
               <Field label="Nível necessário"><input value={meta.levelRequired ?? ''} onChange={(e) => updateMeta({ levelRequired: e.target.value })} /></Field>
