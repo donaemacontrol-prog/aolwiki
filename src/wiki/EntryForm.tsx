@@ -380,7 +380,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
   }
 
   const isMob = type === 'mob' || type === 'boss'
-  const isItemLike = ['item', 'arma', 'armadura', 'pet'].includes(type)
+  const isItemLike = ['item', 'arma', 'armadura', 'pet', 'montaria'].includes(type)
 
   return (
     <div className="admin-entry-workspace">
@@ -619,9 +619,14 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
           <details className="form-section" open>
             <summary>{typeLabel(type)} — atributos e obtenção</summary>
             <div className="field-grid-3">
-              <Field label="Dano"><input value={meta.damage ?? ''} onChange={(e) => updateMeta({ damage: e.target.value })} /></Field>
-              <Field label="Dano da arma"><input value={meta.weaponDamage ?? ''} onChange={(e) => updateMeta({ weaponDamage: e.target.value })} placeholder="Ex.: 75%" /></Field>
-              <Field label="Defesa"><input value={meta.defense ?? ''} onChange={(e) => updateMeta({ defense: e.target.value })} /></Field>
+              {type === 'montaria' ? (<>
+                <Field label="Velocidade"><input value={meta.speed ?? ''} onChange={(e) => updateMeta({ speed: e.target.value })} placeholder="Ex.: +30% de velocidade" /></Field>
+                <Field label="Bônus"><input value={meta.bonus ?? ''} onChange={(e) => updateMeta({ bonus: e.target.value })} placeholder="Ex.: bônus que a montaria concede" /></Field>
+              </>) : (<>
+                <Field label="Dano"><input value={meta.damage ?? ''} onChange={(e) => updateMeta({ damage: e.target.value })} /></Field>
+                <Field label="Dano da arma"><input value={meta.weaponDamage ?? ''} onChange={(e) => updateMeta({ weaponDamage: e.target.value })} placeholder="Ex.: 75%" /></Field>
+                <Field label="Defesa"><input value={meta.defense ?? ''} onChange={(e) => updateMeta({ defense: e.target.value })} /></Field>
+              </>)}
               <Field label="Nível necessário"><input value={meta.levelRequired ?? ''} onChange={(e) => updateMeta({ levelRequired: e.target.value })} /></Field>
               <Field label="Preço"><input value={meta.price ?? ''} onChange={(e) => updateMeta({ price: e.target.value })} placeholder="Ex.: 850 moedas" /></Field>
               <Field label="Venda (sellback)"><input value={meta.sellback ?? ''} onChange={(e) => updateMeta({ sellback: e.target.value })} /></Field>

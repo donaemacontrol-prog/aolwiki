@@ -930,7 +930,7 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
         </div>
       </fieldset>
       <fieldset className="list-editor">
-        <legend>Dropdowns de Itens (Armaduras, Armas, Drops, Classes, Pets...)</legend>
+        <legend>Dropdowns de Itens (Armaduras, Armas, Drops, Classes, Pets, Montarias...)</legend>
         <p className="form-help">Grupos que aparecem dentro de Itens no menu lateral, no hambúrguer e na Enciclopédia. Edite um grupo por vez: nome do dropdown e quais seções entram nele.</p>
         {subgroups.map((sub, index) => (
           <div className="list-editor-row" key={index}>
@@ -990,7 +990,7 @@ const TUTORIAL_CHAPTERS: { id: string; icon: string; title: string; path?: strin
     'Rascunho não aparece no site. Só depois de publicar ele entra nas listagens, na busca e nos links.',
   ] },
   { id: 'studio', icon: '+', title: 'Novo registro (Studio): criar mob, NPC, item, quest...', path: '/admin/studio', preview: 'studio', body: [
-    'Escolha o tipo do registro: NPC, Monstro/Mob, Boss, Item, Arma, Armadura, Classe, Localização/Mapa, Quest, Loja, Pet, Evento ou Página genérica. Os campos mudam conforme o tipo.',
+    'Escolha o tipo do registro: NPC, Monstro/Mob, Boss, Item, Arma, Armadura, Classe, Localização/Mapa, Quest, Loja, Pet, Montaria, Evento ou Página genérica. Os campos mudam conforme o tipo.',
     'Preencha título, seção, resumo e descrição. Não existe campo de link/URL para digitar: ele é gerado sozinho do título, sem erro de duplicado.',
     'Vínculos são sempre por seleção: localização, NPC, quest, item, loja, drops e "Veja também" escolhem registros que já existem pelo nome.',
     'O Studio salva rascunho automaticamente enquanto você digita. No fim, clique em Publicar. A prévia ao lado mostra exatamente como a página vai ficar.',
@@ -999,6 +999,7 @@ const TUTORIAL_CHAPTERS: { id: string; icon: string; title: string; path?: strin
     'NPC: cargo, diálogo (com condição), botões de opção, facção, loja e itens, várias localizações e quests dele.',
     'Mob/Boss: nível, dificuldade de 1 a 5 estrelas, HP, ataque/defesa, XP/ouro, elemento, fraquezas/resistências, ataques (nome, dano mínimo-máximo, descrição), habilidades, drops com quantidade/chance/temporário/raro, respawn e comportamento.',
     'Item/Arma/Armadura/Pet: dano, dano da arma, defesa, nível necessário, preço, venda (sellback), raridade e como obter.',
+    'Montaria: velocidade, bônus, nível necessário, preço, venda (sellback), raridade, localização/NPC e como obter.',
     'Classe: arma, dano da arma, preço, venda, modelo de atributos, efeitos especiais, atributos e habilidades clicáveis.',
     'Localização: tipo de local, faixa de nível, comando de acesso, como chegar e os monstros/NPCs/quests/lojas daquele lugar.',
     'Quest: local, NPC que entrega, requisitos, repetível/uma vez/diária, objetivos e itens necessários com a fonte, recompensas (ouro, XP, reputação, itens), quest anterior e próxima.',
@@ -1122,7 +1123,7 @@ function TutorialPreview({ kind }: { kind: string }) {
   if (kind === 'studio' || kind === 'tipos') return (
     <div className="tutorial-preview">
       <div className="tutorial-row">
-        {['NPC', 'Mob', 'Boss', 'Item', 'Arma', 'Armadura', 'Classe', 'Localização', 'Quest', 'Loja', 'Pet', 'Evento'].map((tp) => <span key={tp} className="tutorial-chip">{tp}</span>)}
+        {['NPC', 'Mob', 'Boss', 'Item', 'Arma', 'Armadura', 'Classe', 'Localização', 'Quest', 'Loja', 'Pet', 'Montaria', 'Evento'].map((tp) => <span key={tp} className="tutorial-chip">{tp}</span>)}
       </div>
       <div className="tutorial-example-form">
         <label>Tipo<input value="Monstro / Mob" readOnly /></label>

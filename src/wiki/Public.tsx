@@ -586,6 +586,8 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
   row(t(lang, 'owner'), meta.owner)
   row(t(lang, 'eventDate'), meta.eventDate)
   row(t(lang, 'gender'), meta.gender)
+  row(t(lang, 'speed'), meta.speed)
+  if (meta.bonus) row(t(lang, 'bonus'), <LinkedText text={meta.bonus} entries={allEntries} />)
   for (const field of meta.customFields ?? []) if (field.name && field.value) row(field.name, <LinkedText text={field.value} entries={allEntries} />)
 
   return (

@@ -26,7 +26,7 @@ export function groupLabel(group: string, lang: Lang = 'pt') {
 }
 const localizedCategoryTitles: Record<string, string> = {
   events: 'Eventos', factions: 'Facções', 'game-menu': 'Menu do Jogo', locations: 'Localizações', monsters: 'Monstros', npcs: 'NPCs', quests: 'Missões', 'the-story': 'A História', shops: 'Lojas', 'hair-shops': 'Lojas de Cabelo',
-  armors: 'Armaduras', capes: 'Capas', 'back-items': 'Costas', classes: 'Classes', helmets: 'Elmos', hoods: 'Capuzes', boots: 'Botas', gloves: 'Luvas', pauldrons: 'Ombreiras', 'floor-items': 'Drops', 'mob-drops': 'Drops de Mobs', 'quest-drops': 'Drops de Quests', 'pvp-drops': 'Drops PvP', 'boss-drops': 'Drops de Boss', 'event-drops': 'Drops de Eventos', 'chest-drops': 'Drops de Baús', 'battle-pets': 'Pets de Batalha', 'common-classes': 'Classes Comuns', 'purchased-classes': 'Classes Compradas', 'craftable-classes': 'Classes Craftáveis', 'misc-items': 'Itens Diversos', 'use-items': 'Itens de Consumo', necklaces: 'Colares', weapons: 'Armas', axes: 'Machados', bows: 'Arcos', daggers: 'Adagas', gauntlets: 'Manoplas', guns: 'Armas de Fogo', handguns: 'Pistolas', maces: 'Maças', rifles: 'Rifles', staffs: 'Cajados', swords: 'Espadas', wands: 'Varinhas', whips: 'Chicotes', pets: 'Pets',
+  armors: 'Armaduras', capes: 'Capas', 'back-items': 'Costas', classes: 'Classes', helmets: 'Elmos', hoods: 'Capuzes', boots: 'Botas', gloves: 'Luvas', pauldrons: 'Ombreiras', 'floor-items': 'Drops', 'mob-drops': 'Drops de Mobs', 'quest-drops': 'Drops de Quests', 'pvp-drops': 'Drops PvP', 'boss-drops': 'Drops de Boss', 'event-drops': 'Drops de Eventos', 'chest-drops': 'Drops de Baús', 'battle-pets': 'Pets de Batalha', 'common-classes': 'Classes Comuns', 'purchased-classes': 'Classes Compradas', 'craftable-classes': 'Classes Craftáveis', 'misc-items': 'Itens Diversos', 'use-items': 'Itens de Consumo', necklaces: 'Colares', weapons: 'Armas', axes: 'Machados', bows: 'Arcos', daggers: 'Adagas', gauntlets: 'Manoplas', guns: 'Armas de Fogo', handguns: 'Pistolas', maces: 'Maças', rifles: 'Rifles', staffs: 'Cajados', swords: 'Espadas', wands: 'Varinhas', whips: 'Chicotes', pets: 'Pets', montaria: 'Montarias', montarias: 'Montarias',
 }
 export function categoryTitle(category: WikiCategory, lang: Lang = 'pt') {
   return CATEGORY_I18N[category.slug]?.[lang] ?? localizedCategoryTitles[category.slug] ?? category.title
@@ -73,6 +73,7 @@ export function inferType(entry: WikiEntry): EntryType {
   if (['armors', 'capes', 'back-items', 'helmets', 'hoods', 'boots', 'gloves', 'pauldrons', 'necklaces'].includes(slug)) return 'armadura'
   if (slug === 'events') return 'evento'
   if (slug === 'pets') return 'pet'
+  if (slug === 'montaria' || slug === 'montarias') return 'montaria'
   return 'pagina'
 }
 
@@ -212,7 +213,8 @@ export const ITEM_SUBGROUPS: { title: string; slugs: string[] }[] = [
   { title: 'Drops', slugs: ['floor-items', 'mob-drops', 'quest-drops', 'pvp-drops', 'boss-drops', 'event-drops', 'chest-drops'] },
   { title: 'Classes', slugs: ['classes', 'equipamentos-de-classes', 'common-classes', 'purchased-classes', 'craftable-classes'] },
   { title: 'Itens Diversos', slugs: ['misc-items', 'use-items'] },
-  { title: 'Pets', slugs: ['pets', 'battle-pets', 'montaria'] },
+  { title: 'Pets', slugs: ['pets', 'battle-pets'] },
+  { title: 'Montarias', slugs: ['montaria', 'montarias'] },
 ]
 export function itemSubgroups(categories: WikiCategory[], custom?: { title: string; slugs: string[]; icon?: string }[]): { title: string; categories: WikiCategory[]; icon?: string }[] {
   const bySlug = new Map(categories.map((c) => [c.slug, c]))

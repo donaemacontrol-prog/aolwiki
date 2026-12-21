@@ -1,4 +1,4 @@
-export type EntryType = 'npc' | 'mob' | 'boss' | 'item' | 'arma' | 'armadura' | 'classe' | 'localizacao' | 'quest' | 'loja' | 'pet' | 'evento' | 'pagina'
+export type EntryType = 'npc' | 'mob' | 'boss' | 'item' | 'arma' | 'armadura' | 'classe' | 'localizacao' | 'quest' | 'loja' | 'pet' | 'montaria' | 'evento' | 'pagina'
 
 export const ENTRY_TYPES: { value: EntryType; label: string }[] = [
   { value: 'npc', label: 'NPC' },
@@ -12,6 +12,7 @@ export const ENTRY_TYPES: { value: EntryType; label: string }[] = [
   { value: 'quest', label: 'Quest / Missão' },
   { value: 'loja', label: 'Loja' },
   { value: 'pet', label: 'Pet' },
+  { value: 'montaria', label: 'Montaria' },
   { value: 'evento', label: 'Evento' },
   { value: 'pagina', label: 'Página genérica' },
 ]
@@ -129,7 +130,7 @@ export type EntryMetadata = {
   drops?: DropData[]
   respawn?: string
   behavior?: string
-  // Item / arma / armadura / pet
+  // Item / arma / armadura / pet / montaria
   damage?: string
   attributes?: string
   levelRequired?: string
@@ -137,6 +138,9 @@ export type EntryMetadata = {
   requirements?: string
   extraCategories?: string[]
   howToObtain?: string
+  // Montaria
+  speed?: string
+  bonus?: string
   // Classe
   weapon?: string
   // Localização
