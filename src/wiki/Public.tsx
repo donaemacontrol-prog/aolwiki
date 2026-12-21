@@ -304,7 +304,7 @@ export function Encyclopedia({ data }: { data: PublicData }) {
   const lang = useLang()
   const [order, setOrder] = useState<'padrao' | 'az' | 'za'>('az')
   const groups = groupCategories(data.categories, lang)
-  const countFor = (slug: string) => data.entries.filter((e) => e.category_slug === slug).length
+  const countFor = (slug: string) => data.entries.filter((e) => e.category_slug === slug || (e.metadata?.extraCategories ?? []).includes(slug)).length
   return (
     <div className="page-content">
       <div className="page-intro">
@@ -336,7 +336,7 @@ export function Encyclopedia({ data }: { data: PublicData }) {
                       ? sortPtBr(sub.categories, (c) => categoryTitle(c, lang))
                       : sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).reverse()).map((category) => (
                       <Link className="category-link" key={category.slug} to={categoryPath(category)}>
-                        <span>{categoryTitle(category, lang)}{countFor(category.slug) > 0 && <small className="category-count">{countFor(category.slug)}</small>}</span><b>→</b>
+                        <span>{categoryTitle(category, lang)}<small className="category-count">{countFor(category.slug)}</small></span><b>→</b>
                       </Link>
                     ))}
                   </div>
@@ -348,7 +348,7 @@ export function Encyclopedia({ data }: { data: PublicData }) {
                   ? sortPtBr(group.categories, (c) => categoryTitle(c, lang))
                   : sortPtBr(group.categories, (c) => categoryTitle(c, lang)).reverse()).map((category) => (
                   <Link className="category-link" key={category.slug} to={categoryPath(category)}>
-                    <span>{categoryTitle(category, lang)}{countFor(category.slug) > 0 && <small className="category-count">{countFor(category.slug)}</small>}</span><b>→</b>
+                    <span>{categoryTitle(category, lang)}<small className="category-count">{countFor(category.slug)}</small></span><b>→</b>
                   </Link>
                 ))}
               </div>
