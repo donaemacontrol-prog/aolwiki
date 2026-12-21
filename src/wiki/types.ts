@@ -133,6 +133,7 @@ export type EntryMetadata = {
   damage?: string
   attributes?: string
   levelRequired?: string
+  rankRequirement?: string
   howToObtain?: string
   // Classe
   weapon?: string

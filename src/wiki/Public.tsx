@@ -382,10 +382,12 @@ export function CategoryPage({ data }: { data: PublicData }) {
   const category = getCategory(data.categories, slug)
   const [query, setQuery] = useState('')
   const [typeFilter, setTypeFilter] = useState('')
+  const [classFilter, setClassFilter] = useState('')
   const [order, setOrder] = useState<'az' | 'za' | 'recentes'>('az')
   const all = data.entries.filter((entry) => entry.category_slug === slug)
   const types = useMemo(() => [...new Set(all.map((e) => inferType(e)))], [all])
   const filteredBase = all.filter((entry) => {
+    if (classFilter && !tagList(entry.metadata ?? {}).some((tg) => tg.toLowerCase() === classFilter.toLowerCase())) return false
     if (typeFilter && inferType(entry) !== typeFilter) return false
     if (!query.trim()) return true
     const q = query.toLowerCase()
@@ -402,6 +404,15 @@ export function CategoryPage({ data }: { data: PublicData }) {
         <h1 className="category-page-title"><CategoryIcon category={category} />{categoryTitle(category, lang)}</h1>
         <p>{category.description || `${t(lang, 'theSection')} ${categoryTitle(category, lang)} ${t(lang, 'sectionOf')}`}</p>
       </div>
+
+      {slug === 'equipamentos-de-classes' && (
+        <div className="class-filter-chips">
+          <button type="button" className={!classFilter ? 'active' : ''} onClick={() => setClassFilter('')}>Ver todos</button>
+          {data.entries.filter((e) => e.category_slug === 'classes').map((cls) => (
+            <button key={cls.slug} type="button" className={classFilter === cls.title ? 'active' : ''} onClick={() => setClassFilter(cls.title)}>{cls.title}</button>
+          ))}
+        </div>
+      )}
       {all.length > 0 && (
         <div className="category-tools">
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={`${t(lang, 'searchIn')} ${categoryTitle(category, lang)}...`} />
@@ -423,6 +434,21 @@ export function CategoryPage({ data }: { data: PublicData }) {
         : filtered.length ? <div className="entry-card-grid">{filtered.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}</div>
         : all.length ? <div className="empty-wiki"><p>{t(lang, 'noneFound')}</p></div>
         : <EmptyState category={category} />}
+    </div>
+  )
+}
+
+export function TagPage({ data }: { data: PublicData }) {
+  const { tag = '' } = useParams()
+  const decoded = decodeURIComponent(tag)
+  const entries = data.entries.filter((e) => tagList(e.metadata ?? {}).some((tg) => tg.toLowerCase() === decoded.toLowerCase()))
+  return (
+    <div className="page-content">
+      <div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>Tag: {decoded}</div>
+      <div className="page-intro compact"><span className="eyebrow">TAG</span><h1>{decoded}</h1><p>{entries.length} registro(s) com esta tag.</p></div>
+      {entries.length ? <div className="entry-card-grid">{entries.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}</div>
+        : <div className="empty-wiki"><p>Nenhum registro com esta tag ainda.</p></div>}
+      <p><Link className="gold-button" to="/category/equipamentos-de-classes">Ver todos os equipamentos de todas as classes</Link></p>
     </div>
   )
 }
@@ -548,6 +574,7 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
   if (meta.resistances) row(t(lang, 'resistances'), <LinkedText text={meta.resistances} entries={allEntries} />)
   row('Respawn', meta.respawn)
   row(t(lang, 'levelRequired'), meta.levelRequired)
+  row('Rank necessário', meta.rankRequirement)
   if (meta.rarity) row(t(lang, 'rarity'), <CoreBadge name={meta.rarity} kind="rarity" coreOptions={coreOptions} />)
   row(t(lang, 'price'), meta.price)
   row(t(lang, 'sellback'), meta.sellback)
@@ -794,7 +821,19 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
             </Section>
           )}
 
-          {tags.length > 0 && <p className="article-tags">{tags.map((tag) => <span key={tag}><CoreBadge name={tag} kind="tag" coreOptions={coreOptions} /></span>)}</p>}
+
+          {type === 'classe' && (() => {
+            const setPieces = (allEntries ?? []).filter((e) => e.category_slug === 'equipamentos-de-classes' && tagList(e.metadata ?? {}).some((tg) => tg.toLowerCase() === entry.title.toLowerCase()))
+            return (
+              <Section title={`Equipamentos de Classes — conjunto do ${entry.title}`}>
+                {setPieces.length
+                  ? <div className="entry-card-grid">{setPieces.map((piece) => <EntryCard key={piece.slug} entry={piece} />)}</div>
+                  : <p className="muted-note">Nenhuma parte do conjunto cadastrada ainda.</p>}
+                <p><Link className="gold-button" to="/category/equipamentos-de-classes">Ver todos os equipamentos de todas as classes</Link></p>
+              </Section>
+            )
+          })()}
+          {tags.length > 0 && <p className="article-tags">{tags.map((tag) => <Link key={tag} to={`/tag/${encodeURIComponent(tag)}`} title={`Ver tudo com a tag ${tag}`}><CoreBadge name={tag} kind="tag" coreOptions={coreOptions} /></Link>)}</p>}
           {entry.updated_at && <p className="article-updated">{t(lang, 'lastUpdate')} {formatDate(entry.updated_at)}</p>}
       </div>
     </article>

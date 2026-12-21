@@ -207,12 +207,12 @@ export function sortPtBr<T>(items: T[], getName: (item: T) => string): T[] {
 // Subgrupos dentro de Itens: corpo sem armas em Armaduras, armas em Armas,
 // Drops/Classes/Itens Diversos/Pets separados.
 export const ITEM_SUBGROUPS: { title: string; slugs: string[] }[] = [
-  { title: 'Armaduras', slugs: ['armors', 'helmets', 'hoods', 'capes', 'back-items', 'boots', 'gloves', 'pauldrons', 'necklaces'] },
+  { title: 'Armaduras', slugs: ['armors', 'capacete', 'helmets', 'hoods', 'capes', 'back-items', 'boots', 'gloves', 'pauldrons', 'necklaces'] },
   { title: 'Armas', slugs: ['weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'polearms', 'rifles', 'staffs', 'swords', 'wands', 'whips'] },
   { title: 'Drops', slugs: ['floor-items', 'mob-drops', 'quest-drops', 'pvp-drops', 'boss-drops', 'event-drops', 'chest-drops'] },
-  { title: 'Classes', slugs: ['classes', 'common-classes', 'purchased-classes', 'craftable-classes'] },
+  { title: 'Classes', slugs: ['classes', 'equipamentos-de-classes', 'common-classes', 'purchased-classes', 'craftable-classes'] },
   { title: 'Itens Diversos', slugs: ['misc-items', 'use-items'] },
-  { title: 'Pets', slugs: ['pets', 'battle-pets'] },
+  { title: 'Pets', slugs: ['pets', 'battle-pets', 'montaria'] },
 ]
 export function itemSubgroups(categories: WikiCategory[], custom?: { title: string; slugs: string[]; icon?: string }[]): { title: string; categories: WikiCategory[]; icon?: string }[] {
   const bySlug = new Map(categories.map((c) => [c.slug, c]))

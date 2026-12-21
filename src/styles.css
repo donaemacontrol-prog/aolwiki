@@ -550,3 +550,7 @@ img { max-width: 100%; }
 .wiki-brand img { height: 54px; }
 .hero-logo-small { width: 210px; height: auto; }
 @media (max-width: 720px) { .footer-logo { height: 36px; } .hero-logo-small { width: 150px; } }
+.class-filter-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.class-filter-chips button { padding: 8px 16px; border-radius: 99px; border: 1px solid var(--line); background: transparent; color: inherit; cursor: pointer; font-weight: 700; }
+.class-filter-chips button.active { background: linear-gradient(180deg,#e8b84b,#b8860b); color: #241a05; border-color: #b8860b; }
+.article-tags a { text-decoration: none; }
