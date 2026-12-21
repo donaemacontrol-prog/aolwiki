@@ -384,7 +384,7 @@ export function CategoryPage({ data }: { data: PublicData }) {
   const [typeFilter, setTypeFilter] = useState('')
   const [classFilter, setClassFilter] = useState('')
   const [order, setOrder] = useState<'az' | 'za' | 'recentes'>('az')
-  const all = data.entries.filter((entry) => entry.category_slug === slug)
+  const all = data.entries.filter((entry) => entry.category_slug === slug || (entry.metadata?.extraCategories ?? []).includes(slug))
   const types = useMemo(() => [...new Set(all.map((e) => inferType(e)))], [all])
   const filteredBase = all.filter((entry) => {
     if (classFilter && !tagList(entry.metadata ?? {}).some((tg) => tg.toLowerCase() === classFilter.toLowerCase())) return false
@@ -822,6 +822,12 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
           )}
 
 
+
+          {(meta.requirements || meta.rankRequirement) && (
+            <Section title="Requisitos">
+              <RichText text={meta.requirements || meta.rankRequirement || ''} entries={allEntries} />
+            </Section>
+          )}
           {type === 'classe' && (() => {
             const setPieces = (allEntries ?? []).filter((e) => e.category_slug === 'equipamentos-de-classes' && tagList(e.metadata ?? {}).some((tg) => tg.toLowerCase() === entry.title.toLowerCase()))
             return (
