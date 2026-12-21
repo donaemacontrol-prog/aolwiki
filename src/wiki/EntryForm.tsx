@@ -643,7 +643,13 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
             <Field label="Atributos"><textarea rows={2} value={meta.attributes ?? ''} onChange={(e) => updateMeta({ attributes: e.target.value })} placeholder="Ex.: +10 Força, +5 Crítico" /></Field>
             <Field label="Como obter"><textarea rows={2} value={meta.howToObtain ?? ''} onChange={(e) => updateMeta({ howToObtain: e.target.value })} placeholder="Drop de quem, loja, quest, fusão..." /></Field>
             <div className="field-grid">
-              <Field label="Rank necessário (equipamento de classe)"><input value={meta.rankRequirement ?? ''} onChange={(e) => updateMeta({ rankRequirement: e.target.value })} placeholder="Ex.: Rank 6" /></Field>
+              <Field label="Rank necessário (equipamento de classe)" hint="Igual raridade: selecione o rank no dropdown.">
+                <select value={meta.rankRequirement ?? ''} onChange={(e) => updateMeta({ rankRequirement: e.target.value })}>
+                  <option value="">— selecionar rank —</option>
+                  {Array.from({ length: 15 }, (_, i) => `Rank ${i + 1}`).map((rank) => <option key={rank} value={rank}>{rank}</option>)}
+                  {meta.rankRequirement && !/^Rank \d+$/.test(meta.rankRequirement) && <option value={meta.rankRequirement}>{meta.rankRequirement}</option>}
+                </select>
+              </Field>
             </div>
             <Field label="Requisitos"><textarea rows={2} value={meta.requirements ?? ''} onChange={(e) => updateMeta({ requirements: e.target.value })} placeholder="Ex.: Rank 6 da classe Arcano. Depois fale com o NPC Sapo." /></Field>
             <Field label="Também aparece nestas categorias gerais">

@@ -4,7 +4,7 @@ import { supabase } from './lib/supabase'
 import { Admin, SITE_TEXTS_SLUG, WikiLogin } from './wiki/Admin'
 import { errorMessage } from './wiki/data'
 import {
-  CategoryPage, CookieBanner, Encyclopedia, EntryPage, Home, Layout, Releases, type PublicData, TagPage } from './wiki/Public'
+  CategoryPage, CookieBanner, Encyclopedia, EntryPage, Home, Layout, Releases, type PublicData, TagPage, FilterPage } from './wiki/Public'
 import {
   ALL_PERMISSIONS, NO_PERMISSIONS, permissionsFromProfile,
   type CoreOption, type SiteTexts, type WikiCategory, type WikiEntry, type WikiPermissions, type WikiSettings,
@@ -127,6 +127,8 @@ function App() {
       <Route path="/category/:slug" element={<CategoryPage data={data} />} />
       <Route path="/entry/:slug" element={<EntryPage data={data} />} />
       <Route path="/tag/:tag" element={<TagPage data={data} />} />
+      <Route path="/raridade/:value" element={<FilterPage data={data} kind="raridade" />} />
+      <Route path="/rank/:value" element={<FilterPage data={data} kind="rank" />} />
       <Route path="/new-releases" element={<Releases data={data} />} />
       <Route path="/admin" element={adminElement} />
       <Route path="/admin/artigos" element={adminElement} />

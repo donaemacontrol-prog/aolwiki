@@ -453,6 +453,23 @@ export function TagPage({ data }: { data: PublicData }) {
   )
 }
 
+export function FilterPage({ data, kind }: { data: PublicData; kind: 'raridade' | 'rank' }) {
+  const params = useParams()
+  const value = decodeURIComponent(params.value ?? '')
+  const entries = data.entries.filter((e) => kind === 'raridade'
+    ? (e.metadata?.rarity ?? '').toLowerCase() === value.toLowerCase()
+    : (e.metadata?.rankRequirement ?? '').toLowerCase() === value.toLowerCase())
+  const title = kind === 'raridade' ? `Raridade: ${value}` : `Itens de ${value}`
+  return (
+    <div className="page-content">
+      <div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>{title}</div>
+      <div className="page-intro compact"><span className="eyebrow">{kind === 'raridade' ? 'RARIDADE' : 'RANK'}</span><h1>{value}</h1><p>{entries.length} item(ns) {kind === 'raridade' ? `com a raridade ${value}` : `que exigem ${value}`}.</p></div>
+      {entries.length ? <div className="entry-card-grid">{entries.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}</div>
+        : <div className="empty-wiki"><p>Nenhum item encontrado ainda.</p></div>}
+    </div>
+  )
+}
+
 export function Releases({ data }: { data: PublicData }) {
   const lang = useLang()
   const releases = data.entries.filter((entry) => entry.category_slug === 'new-releases' || inferType(entry) === 'evento')
@@ -553,7 +570,7 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
 
   const infoRows: { label: string; value: ReactNode }[] = []
   const row = (label: string, value: ReactNode) => { if (value !== undefined && value !== null && value !== '') infoRows.push({ label, value }) }
-  row(t(lang, 'type'), typeLabel(type))
+  row(t(lang, 'type'), <Link className="inline-entry-link" to={categoryPath(category)}>{typeLabel(type)}</Link>)
   row(t(lang, 'section'), <Link className="inline-entry-link" to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)
   if (meta.npcTitle) row(t(lang, 'titleRole'), <LinkedText text={meta.npcTitle} entries={allEntries} />)
   if (meta.faction) row(t(lang, 'faction'), <CoreBadge name={meta.faction} kind="faction" coreOptions={coreOptions} />)
@@ -575,8 +592,8 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
   if (meta.resistances) row(t(lang, 'resistances'), <LinkedText text={meta.resistances} entries={allEntries} />)
   row('Respawn', meta.respawn)
   row(t(lang, 'levelRequired'), meta.levelRequired)
-  row('Rank necessário', meta.rankRequirement)
-  if (meta.rarity) row(t(lang, 'rarity'), <CoreBadge name={meta.rarity} kind="rarity" coreOptions={coreOptions} />)
+  if (meta.rankRequirement) row('Rank necessário', <Link className="inline-entry-link" to={`/rank/${encodeURIComponent(meta.rankRequirement)}`}>{meta.rankRequirement}</Link>)
+  if (meta.rarity) row(t(lang, 'rarity'), <Link to={`/raridade/${encodeURIComponent(meta.rarity)}`} title={`Ver todos os itens ${meta.rarity}`}><CoreBadge name={meta.rarity} kind="rarity" coreOptions={coreOptions} /></Link>)
   row(t(lang, 'price'), meta.price)
   row(t(lang, 'sellback'), meta.sellback)
   if (meta.weapon) row(t(lang, 'weapon'), <LinkedText text={meta.weapon} entries={allEntries} />)
