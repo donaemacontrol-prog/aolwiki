@@ -233,7 +233,7 @@ export function sortPtBr<T>(items: T[], getName: (item: T) => string): T[] {
 // Subgrupos dentro de Itens: corpo sem armas em Armaduras, armas em Armas,
 // Drops/Classes/Itens Diversos/Pets separados.
 export const ITEM_SUBGROUPS: { title: string; slugs: string[] }[] = [
-  { title: 'Armaduras', slugs: ['armors', 'capacete', 'helmets', 'hoods', 'capes', 'back-items', 'boots', 'gloves', 'pauldrons', 'necklaces'] },
+  { title: 'Armaduras', slugs: ['capacete', 'helmets', 'hoods', 'necklaces', 'armors', 'pauldrons', 'capes', 'back-items', 'gloves', 'calcas', 'boots'] },
   { title: 'Armas', slugs: ['weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'polearms', 'rifles', 'staffs', 'swords', 'wands', 'whips'] },
   { title: 'Drops', slugs: ['floor-items', 'mob-drops', 'quest-drops', 'pvp-drops', 'boss-drops', 'event-drops', 'chest-drops'] },
   { title: 'Classes', slugs: ['classes', 'equipamentos-de-classes', 'common-classes', 'purchased-classes', 'craftable-classes'] },
@@ -247,7 +247,7 @@ export function itemSubgroups(categories: WikiCategory[], custom?: { title: stri
   const groups: { title: string; categories: WikiCategory[]; icon?: string }[] = (custom?.length ? custom : ITEM_SUBGROUPS).map((sub) => {
     const cats = sub.slugs.map((slug) => bySlug.get(slug)).filter((c): c is WikiCategory => Boolean(c))
     cats.forEach((c) => used.add(c.slug))
-    return { title: sub.title, categories: cats, icon: (sub as { icon?: string }).icon }
+    return { title: sub.title, categories: [...cats].sort((a, b) => a.sort_order - b.sort_order), icon: (sub as { icon?: string }).icon }
   }).filter((g) => g.categories.length)
   const rest = categories.filter((c) => !used.has(c.slug))
   if (rest.length) groups.push({ title: 'Outros', categories: rest })

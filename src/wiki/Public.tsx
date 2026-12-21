@@ -116,12 +116,12 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
                     {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                       <details key={sub.title} className="sidebar-subgroup">
                         <summary><span>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</span><span>⌄</span></summary>
-                        <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
+                        <div>{[...sub.categories].sort((a, b) => a.sort_order - b.sort_order).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                       </details>
                     ))}
                   </div>
                 ) : (
-                  <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
+                  <div>{[...group.categories].sort((a, b) => a.sort_order - b.sort_order).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                 )}
               </details>
             ))}
@@ -191,12 +191,12 @@ function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts:
                 {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                   <details key={sub.title} className="sidebar-subgroup">
                     <summary><span>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</span><span>⌄</span></summary>
-                    <div>{sortPtBr(sub.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
+                    <div>{[...sub.categories].sort((a, b) => a.sort_order - b.sort_order).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                   </details>
                 ))}
               </div>
             ) : (
-              <div>{sortPtBr(group.categories, (c) => categoryTitle(c, lang)).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
+              <div>{[...group.categories].sort((a, b) => a.sort_order - b.sort_order).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
             )}
           </details>
         ))}
@@ -302,7 +302,7 @@ export function Home({ data }: { data: PublicData }) {
 const GROUP_BANNERS = ['/assets/aol-encyclopedia-world.jpg', '/assets/aol-encyclopedia-items.jpg', '/assets/aol-encyclopedia-info.jpg']
 export function Encyclopedia({ data }: { data: PublicData }) {
   const lang = useLang()
-  const [order, setOrder] = useState<'padrao' | 'az' | 'za'>('az')
+  const [order, setOrder] = useState<'padrao' | 'az' | 'za'>('padrao')
   const groups = groupCategories(data.categories, lang)
   const countFor = (slug: string) => data.entries.filter((e) => e.category_slug === slug || (e.metadata?.extraCategories ?? []).includes(slug)).length
   return (
