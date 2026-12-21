@@ -535,7 +535,7 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
           <label>Nome do grupo novo<input autoFocus value={form.group} onChange={(e) => setForm({ ...form, group: e.target.value })} placeholder="Ex.: Eventos especiais" required /></label>
         )}
         <label>Descrição<textarea rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></label>
-        <ImageField label="Ícone da categoria (imagem upada)" value={form.icon_url ?? ''} onChange={(url) => setForm({ ...form, icon_url: url || null })} folder="icons" />
+        <ImageField label="Ícone da categoria (imagem enviada)" value={form.icon_url ?? ''} onChange={(url) => setForm({ ...form, icon_url: url || null })} folder="icons" />
         <div className="form-actions">
           <button className="gold-button" disabled={busy}>{busy ? 'Salvando…' : 'Salvar categoria'}</button>
           {form.id && <button type="button" className="mini-button" onClick={() => setForm({ title: '', slug: '', group: 'Mundo', description: '', sort_order: 999 })}>Cancelar edição</button>}
@@ -926,7 +926,7 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
       </fieldset>
       <fieldset className="list-editor">
         <legend>Ícones dos grupos (Mundo, Itens...)</legend>
-        <p className="form-help">Ícone upado para cada grupo principal do menu lateral e da Enciclopédia.</p>
+        <p className="form-help">Ícone enviado para cada grupo principal do menu lateral e da Enciclopédia.</p>
         <div className="field-grid">
           {groupCategories(data.categories).map((group) => (
             <ImageField key={group.slug} label={`Ícone de ${group.title}`} value={texts.groupIcons?.[group.slug] ?? ''} onChange={(url) => setTexts({ ...texts, groupIcons: { ...(texts.groupIcons ?? {}), [group.slug]: url } })} folder="icons" />
@@ -941,7 +941,7 @@ function MenuManager({ data, allEntries, refresh, notify, fail }: {
             {editingSubgroup === index ? (
               <div className="list-editor-fields">
                 <label>Nome do dropdown<input autoFocus value={sub.title} onChange={(e) => setSubgroups(subgroups.map((g, i) => i === index ? { ...g, title: e.target.value } : g))} /></label>
-                <ImageField label="Ícone do dropdown (imagem upada)" value={sub.icon ?? ''} onChange={(url) => setSubgroups(subgroups.map((g, i) => i === index ? { ...g, icon: url || undefined } : g))} folder="icons" />
+                <ImageField label="Ícone do dropdown (imagem enviada)" value={sub.icon ?? ''} onChange={(url) => setSubgroups(subgroups.map((g, i) => i === index ? { ...g, icon: url || undefined } : g))} folder="icons" />
                 <div className="subgroup-cats">
                   {data.categories.filter((c) => c.group === 'Items' || c.group === 'Itens').map((category) => (
                     <label key={category.slug} className="checkbox-field">

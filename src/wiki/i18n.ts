@@ -215,7 +215,7 @@ export const CATEGORY_I18N: Record<string, Record<Lang, string>> = {
   daggers: { pt: 'Adagas', en: 'Daggers', es: 'Dagas', ph: 'Mga Punyal' },
   gauntlets: { pt: 'Manoplas', en: 'Gauntlets', es: 'Guanteletes', ph: 'Mga Gauntlet' },
   guns: { pt: 'Armas de Fogo', en: 'Guns', es: 'Armas de Fuego', ph: 'Mga Baril' },
-  handguns: { pt: 'Pistolas', en: 'HandGuns', es: 'Pistolas', ph: 'Mga Pistola' },
+  handguns: { pt: 'Pistolas', en: 'Handguns', es: 'Pistolas', ph: 'Mga Pistola' },
   maces: { pt: 'Maças', en: 'Maces', es: 'Mazas', ph: 'Mga Mace' },
   polearms: { pt: 'Armas de Haste', en: 'Polearms', es: 'Armas de Asta', ph: 'Mga Polearm' },
   rifles: { pt: 'Rifles', en: 'Rifles', es: 'Rifles', ph: 'Mga Rifle' },

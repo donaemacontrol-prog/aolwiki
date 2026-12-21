@@ -194,7 +194,7 @@ function QuestFields({ quest, update, allEntries, mapNames = [], npcNames = [] }
           <div className="field-grid-3">
             <Field label="Item"><input value={item.name} onChange={(e) => patch({ name: e.target.value })} /></Field>
             <Field label="Quantidade"><input value={item.quantity ?? ''} onChange={(e) => patch({ quantity: e.target.value })} placeholder="5" /></Field>
-            <Field label="Onde dropa / quem matar"><input value={item.source ?? ''} onChange={(e) => patch({ source: e.target.value })} placeholder="Dropado por Red Fungo" /></Field>
+            <Field label="Onde dropa / quem matar"><input value={item.source ?? ''} onChange={(e) => patch({ source: e.target.value })} placeholder="Drop de Red Fungo" /></Field>
             <Field label="Vincular item existente"><EntrySelect entries={allEntries} value={item.slug} onPick={(picked) => patch({ slug: picked?.slug ?? '', name: item.name || picked?.title || '' })} /></Field>
           </div>
         )}
