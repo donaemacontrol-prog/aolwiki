@@ -113,6 +113,31 @@ export function findEntryByName(entries: WikiEntry[] | undefined, name: string):
   return entries?.find((e) => e.slug === wanted || slugify(e.title) === wanted)
 }
 
+// Auto-link: qualquer nome de registro mencionado no texto (NPC, localizacao,
+// mapa, dungeon, item, mob, classe...) vira link pra pagina dele, sem precisar
+// de $ ou [[ ]]. Titulos mais longos primeiro; so palavra inteira.
+function autoLinkPlain(text: string, keyPrefix: string, entries?: WikiEntry[]): ReactNode[] {
+  const titles = (entries ?? [])
+    .filter((e) => e.slug !== '__site-texts' && e.title.trim().length >= 3)
+    .sort((a, b) => b.title.length - a.title.length)
+  if (!titles.length || !text) return [text]
+  const escape = (v: string) => v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(${titles.map((e) => escape(e.title.trim())).join('|')})(?![\\p{L}\\p{N}])`, 'giu')
+  const nodes: ReactNode[] = []
+  let last = 0
+  let match: RegExpExecArray | null
+  let index = 0
+  while ((match = pattern.exec(text)) !== null) {
+    const target = titles.find((e) => e.title.trim().toLowerCase() === match![0].toLowerCase())
+    if (!target) continue
+    if (match.index > last) nodes.push(text.slice(last, match.index))
+    nodes.push(<Link key={`${keyPrefix}-auto-${index++}`} className="inline-entry-link" to={`/entry/${target.slug}`}>{match[0]}</Link>)
+    last = match.index + match[0].length
+  }
+  if (last < text.length) nodes.push(text.slice(last))
+  return nodes.length ? nodes : [text]
+}
+
 export function LinkedText({ text, entries }: { text?: string; entries?: WikiEntry[] }) {
   if (!text) return null
   return <>{renderInline(text, 'lt', entries)}</>
@@ -127,7 +152,7 @@ function renderInline(text: string, keyPrefix: string, entries?: WikiEntry[]): R
   let match: RegExpExecArray | null
   let index = 0
   while ((match = pattern.exec(text)) !== null) {
-    if (match.index > last) nodes.push(text.slice(last, match.index))
+    if (match.index > last) nodes.push(...autoLinkPlain(text.slice(last, match.index), `${keyPrefix}-pre-${index}`, entries))
     const token = match[0]
     const key = `${keyPrefix}-${index++}`
     if (token.startsWith('$')) {
@@ -152,7 +177,7 @@ function renderInline(text: string, keyPrefix: string, entries?: WikiEntry[]): R
     }
     last = match.index + token.length
   }
-  if (last < text.length) nodes.push(text.slice(last))
+  if (last < text.length) nodes.push(...autoLinkPlain(text.slice(last), `${keyPrefix}-tail`, entries))
   return nodes
 }
 
