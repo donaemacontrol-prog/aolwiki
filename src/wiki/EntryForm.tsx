@@ -454,7 +454,13 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               <input value={meta.location ?? ''} onChange={(e) => updateMeta({ location: e.target.value, locationSlug: locationEntries.some((loc) => loc.title === e.target.value) ? meta.locationSlug : '' })} placeholder="Mogrown" list="location-names" />
               <datalist id="location-names">{locationEntries.map((e) => <option key={e.slug} value={e.title} />)}{coreNames('location').map((name) => <option key={name} value={name} />)}</datalist>
             </Field>
-            <Field label="Mapa onde fica"><input value={meta.mapName ?? ''} onChange={(e) => updateMeta({ mapName: e.target.value })} placeholder="Nome do mapa / comando" /></Field>
+            <Field label="Mapa onde fica" hint="Selecione um mapa/localização registrado (Dados Core ou registro de localização).">
+              <select value={meta.mapName ?? ''} onChange={(e) => updateMeta({ mapName: e.target.value })}>
+                <option value="">— selecionar mapa existente —</option>
+                {[...new Set([...coreNames('location'), ...locationEntries.map((e) => e.title)])].map((name) => <option key={name} value={name}>{name}</option>)}
+                {meta.mapName && ![...coreNames('location'), ...locationEntries.map((e) => e.title)].includes(meta.mapName) && <option value={meta.mapName}>{meta.mapName}</option>}
+              </select>
+            </Field>
             <Field label="NPC" hint="Selecione um NPC já cadastrado na Wiki.">
               <EntrySelect entries={npcEntries} value={meta.npcSlug} placeholder="— selecionar NPC existente —"
                 onPick={(picked) => updateMeta({ npcSlug: picked?.slug ?? '', npcName: picked?.title ?? meta.npcName ?? '' })} />
@@ -487,9 +493,9 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
             )}
           />
           <Field label="Tags (separadas por vírgula)"><input value={meta.tags ?? ''} onChange={(e) => updateMeta({ tags: e.target.value })} placeholder="boss, evento, drop raro" /></Field>
-          {coreTags.length > 0 && (
+          {(
             <div className="tag-chips">
-              {coreTags.map((tag) => (
+              {[...new Set([...allEntries.filter((e) => e.category_slug === 'classes').map((e) => e.title), ...coreTags])].map((tag) => (
                 <button type="button" key={tag} className={selectedTags.includes(tag) ? 'chip active' : 'chip'} onClick={() => toggleTag(tag)}>{tag}</button>
               ))}
             </div>
@@ -501,9 +507,12 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
             <summary>NPC — diálogo, botões, quests e loja</summary>
             <div className="field-grid">
               <Field label="Título / cargo do NPC"><input value={meta.npcTitle ?? ''} onChange={(e) => updateMeta({ npcTitle: e.target.value })} placeholder="Ex.: Ferreiro de Mogrown" /></Field>
-              <Field label="Facção">
-                <input value={meta.faction ?? ''} onChange={(e) => updateMeta({ faction: e.target.value })} list="faction-names" />
-                <datalist id="faction-names">{factions.map((name) => <option key={name} value={name} />)}</datalist>
+              <Field label="Facção" hint="Registrada em Dados Core.">
+                <select value={meta.faction ?? ''} onChange={(e) => updateMeta({ faction: e.target.value })}>
+                  <option value="">— selecionar facção —</option>
+                  {factions.map((name) => <option key={name} value={name}>{name}</option>)}
+                  {meta.faction && !factions.includes(meta.faction) && <option value={meta.faction}>{meta.faction}</option>}
+                </select>
               </Field>
             </div>
             <ListEditor
@@ -565,9 +574,12 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               <Field label="Defesa"><input value={meta.defense ?? ''} onChange={(e) => updateMeta({ defense: e.target.value })} /></Field>
               <Field label="XP ao derrotar"><input value={meta.xp ?? ''} onChange={(e) => updateMeta({ xp: e.target.value })} /></Field>
               <Field label="Ouro"><input value={meta.gold ?? ''} onChange={(e) => updateMeta({ gold: e.target.value })} /></Field>
-              <Field label="Elemento">
-                <input value={meta.element ?? ''} onChange={(e) => updateMeta({ element: e.target.value })} list="element-names" />
-                <datalist id="element-names">{elements.map((name) => <option key={name} value={name} />)}</datalist>
+              <Field label="Elemento" hint="Registrado em Dados Core.">
+                <select value={meta.element ?? ''} onChange={(e) => updateMeta({ element: e.target.value })}>
+                  <option value="">— selecionar elemento —</option>
+                  {elements.map((name) => <option key={name} value={name}>{name}</option>)}
+                  {meta.element && !elements.includes(meta.element) && <option value={meta.element}>{meta.element}</option>}
+                </select>
               </Field>
               <Field label="Respawn"><input value={meta.respawn ?? ''} onChange={(e) => updateMeta({ respawn: e.target.value })} placeholder="Ex.: 30 segundos" /></Field>
               <Field label="Fraquezas"><input value={meta.weaknesses ?? ''} onChange={(e) => updateMeta({ weaknesses: e.target.value })} /></Field>
