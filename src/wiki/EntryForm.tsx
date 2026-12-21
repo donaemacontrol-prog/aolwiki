@@ -153,13 +153,27 @@ function GalleryManager({ entry, updateMeta }: { entry: WikiEntry; updateMeta: (
   )
 }
 
-function QuestFields({ quest, update, allEntries }: { quest: QuestData; update: (patch: Partial<QuestData>) => void; allEntries: WikiEntry[] }) {
+function QuestFields({ quest, update, allEntries, mapNames = [], npcNames = [] }: { quest: QuestData; update: (patch: Partial<QuestData>) => void; allEntries: WikiEntry[]; mapNames?: string[]; npcNames?: string[] }) {
   return (
     <div className="quest-fields">
       <div className="field-grid">
         <Field label="Nome da quest"><input value={quest.name} onChange={(e) => update({ name: e.target.value })} placeholder="Ex.: O Fungo Perdido" /></Field>
         <Field label="Vincular artigo de quest (opcional)" hint="Se selecionar, a página mostra link para o artigo completo.">
           <EntrySelect entries={allEntries.filter((e) => inferType(e) === 'quest')} value={quest.slug} onPick={(picked) => update({ slug: picked?.slug ?? '', name: quest.name || picked?.title || '' })} />
+        </Field>
+        <Field label="Mapa / localização da quest" hint="Selecione um mapa registrado (Dados Core ou localização).">
+          <select value={quest.location ?? ''} onChange={(e) => update({ location: e.target.value })}>
+            <option value="">— selecionar mapa existente —</option>
+            {mapNames.map((name) => <option key={name} value={name}>{name}</option>)}
+            {quest.location && !mapNames.includes(quest.location) && <option value={quest.location}>{quest.location}</option>}
+          </select>
+        </Field>
+        <Field label="NPC da quest" hint="Selecione um NPC registrado (Dados Core ou registro de NPC).">
+          <select value={quest.npc ?? ''} onChange={(e) => update({ npc: e.target.value })}>
+            <option value="">— selecionar NPC existente —</option>
+            {npcNames.map((name) => <option key={name} value={name}>{name}</option>)}
+            {quest.npc && !npcNames.includes(quest.npc) && <option value={quest.npc}>{quest.npc}</option>}
+          </select>
         </Field>
         <Field label="Requisitos"><input value={quest.requirements ?? ''} onChange={(e) => update({ requirements: e.target.value })} placeholder="Ex.: Nível 5, completar a quest anterior" /></Field>
         <Field label="Tipo">
@@ -202,8 +216,20 @@ function QuestFields({ quest, update, allEntries }: { quest: QuestData; update: 
           <div className="quest-step-fields">
             <div className="field-grid">
               <Field label="Nome da etapa (alterável)"><input value={step.title} onChange={(e) => patch({ title: e.target.value })} placeholder="Etapa 1" /></Field>
-              <Field label="Mapa / local"><input value={step.map ?? ''} onChange={(e) => patch({ map: e.target.value })} placeholder="Ex.: $Red Forest, próximo à ponte" /></Field>
-              <Field label="NPC"><input value={step.npc ?? ''} onChange={(e) => patch({ npc: e.target.value })} placeholder="Ex.: $Mogrown" /></Field>
+              <Field label="Mapa / local">
+                <select value={step.map ?? ''} onChange={(e) => patch({ map: e.target.value })}>
+                  <option value="">— selecionar mapa existente —</option>
+                  {mapNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                  {step.map && !mapNames.includes(step.map) && <option value={step.map}>{step.map}</option>}
+                </select>
+              </Field>
+              <Field label="NPC">
+                <select value={step.npc ?? ''} onChange={(e) => patch({ npc: e.target.value })}>
+                  <option value="">— selecionar NPC existente —</option>
+                  {npcNames.map((name) => <option key={name} value={name}>{name}</option>)}
+                  {step.npc && !npcNames.includes(step.npc) && <option value={step.npc}>{step.npc}</option>}
+                </select>
+              </Field>
               <Field label="Recompensas desta etapa"><input value={step.rewards ?? ''} onChange={(e) => patch({ rewards: e.target.value })} placeholder="Ex.: 100 de ouro, $Esporo Vermelho x5" /></Field>
             </div>
             <ImageField label="Imagem da etapa (mapa, NPC, local...)" value={step.image ?? ''} onChange={(url) => patch({ image: url })} folder="quests" />
@@ -549,7 +575,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               onChange={(quests: QuestData[]) => updateMeta({ quests })}
               newItem={() => ({ name: '', items: [], rewardsItems: [] })}
               addLabel="Adicionar quest ao NPC"
-              render={(quest, patch) => <QuestFields quest={quest} update={patch} allEntries={allEntries} />}
+              render={(quest, patch) => <QuestFields quest={quest} update={patch} allEntries={allEntries} mapNames={[...new Set([...coreNames('location'), ...locationEntries.map((e) => e.title)])]} npcNames={[...new Set([...coreNames('custom', 'npc-'), ...allEntries.filter((e) => inferType(e) === 'npc').map((e) => e.title)])]} />}
             />
             <div className="field-grid">
               <Field label="Nome da loja (se vende algo)"><input value={meta.shopName ?? ''} onChange={(e) => updateMeta({ shopName: e.target.value })} /></Field>
@@ -750,6 +776,8 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               quest={meta.quest ?? { name: entry.title }}
               update={(patch) => updateMeta({ quest: { ...(meta.quest ?? { name: entry.title }), ...patch } })}
               allEntries={allEntries}
+              mapNames={[...new Set([...coreNames('location'), ...locationEntries.map((e) => e.title)])]}
+              npcNames={[...new Set([...coreNames('custom', 'npc-'), ...allEntries.filter((e) => inferType(e) === 'npc').map((e) => e.title)])]}
             />
           </details>
         )}

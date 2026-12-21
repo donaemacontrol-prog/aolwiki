@@ -684,18 +684,22 @@ function MediaManager({ media, refresh, notify, fail }: {
   )
 }
 
-type CoreKindUi = 'location' | 'rarity' | 'tag' | 'element' | 'faction' | 'custom'
+type CoreKindUi = 'location' | 'rarity' | 'tag' | 'element' | 'faction' | 'npc' | 'quest' | 'custom'
 const CORE_KINDS: { value: CoreKindUi; label: string }[] = [
   { value: 'rarity', label: 'Raridade' },
   { value: 'location', label: 'Localização' },
   { value: 'tag', label: 'Tag' },
   { value: 'element', label: 'Elemento' },
   { value: 'faction', label: 'Facção' },
+  { value: 'npc', label: 'NPC' },
+  { value: 'quest', label: 'Quest' },
   { value: 'custom', label: 'Outro (custom)' },
 ]
 function coreKindUi(option: CoreOption): CoreKindUi {
   if (option.kind === 'custom' && option.slug.startsWith('element-')) return 'element'
   if (option.kind === 'custom' && option.slug.startsWith('faction-')) return 'faction'
+  if (option.kind === 'custom' && option.slug.startsWith('npc-')) return 'npc'
+  if (option.kind === 'custom' && option.slug.startsWith('quest-')) return 'quest'
   return option.kind
 }
 function coreKindLabel(option: CoreOption) {
@@ -712,7 +716,7 @@ function CoreManager({ coreOptions, refresh, notify, fail }: {
     event.preventDefault()
     setBusy(true)
     try {
-      const isPrefixed = form.kindUi === 'element' || form.kindUi === 'faction'
+      const isPrefixed = ['element', 'faction', 'npc', 'quest'].includes(form.kindUi)
       const kind: CoreOption['kind'] = isPrefixed ? 'custom' : (form.kindUi as CoreOption['kind'])
       const slug = isPrefixed ? `${form.kindUi}-${slugify(form.name)}` : slugify(form.name)
       const payload = { kind, name: form.name.trim(), slug, active: form.active, sort_order: form.sort_order, color: form.color || null, description: form.description.trim() || null }

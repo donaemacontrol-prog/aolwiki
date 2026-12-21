@@ -677,10 +677,19 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
             </Section>
           )}
 
-          {!!meta.quests?.length && (
+          {(() => {
+            const linkedQuestEntries = (allEntries ?? []).filter((e) => inferType(e) === 'quest' && e.metadata?.questNpcSlug === entry.slug)
+            const npcQuests = [
+              ...(meta.quests ?? []).map((quest) => {
+                const linked = quest.slug ? (allEntries ?? []).find((e) => e.slug === quest.slug) : undefined
+                return linked?.metadata?.quest ? { ...linked.metadata.quest, ...quest, steps: quest.steps?.length ? quest.steps : linked.metadata.quest.steps } : quest
+              }),
+              ...linkedQuestEntries.filter((e) => !(meta.quests ?? []).some((q) => q.slug === e.slug)).map((e) => ({ ...(e.metadata?.quest ?? { name: e.title }), name: e.title, slug: e.slug })),
+            ]
+            return npcQuests.length ? (
             <Section title={t(lang, 'quests')}>
               <div className="quest-accordion">
-                {meta.quests.map((quest, i) => (
+                {npcQuests.map((quest, i) => (
                   <details key={i} className="quest-item">
                     <summary>
                       <span>{quest.name || `Quest ${i + 1}`}</span>
@@ -688,11 +697,13 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
                       <b>⌄</b>
                     </summary>
                     <QuestDetails quest={quest} entries={allEntries} />
+                    {quest.slug && <p><Link className="inline-entry-link" to={`/entry/${quest.slug}`}>Abrir página completa da quest →</Link></p>}
                   </details>
                 ))}
               </div>
             </Section>
-          )}
+            ) : null
+          })()}
 
           {type === 'quest' && meta.quest && (
             <Section title={t(lang, 'questDetails')}>
