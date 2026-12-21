@@ -557,6 +557,7 @@ export function ArticleView({ entry: sourceEntry, categories, allEntries, coreOp
   row(t(lang, 'section'), <Link className="inline-entry-link" to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)
   if (meta.npcTitle) row(t(lang, 'titleRole'), <LinkedText text={meta.npcTitle} entries={allEntries} />)
   if (meta.faction) row(t(lang, 'faction'), <CoreBadge name={meta.faction} kind="faction" coreOptions={coreOptions} />)
+  if (meta.npcName) row('NPC', meta.npcSlug ? <EntryRef name={meta.npcName} slug={meta.npcSlug} /> : <LinkedText text={meta.npcName} entries={allEntries} />)
   if (meta.location) row(t(lang, 'location'), meta.locationSlug ? <EntryRef name={meta.location} slug={meta.locationSlug} /> : <LinkedText text={meta.location} entries={allEntries} />)
   if (meta.mapName) row(t(lang, 'map'), <LinkedText text={meta.mapName} entries={allEntries} />)
   row(t(lang, 'level'), meta.level)

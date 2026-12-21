@@ -374,6 +374,7 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
     updateMeta({ tags: next.join(', ') })
   }
   const locationEntries = allEntries.filter((e) => inferType(e) === 'localizacao')
+  const npcEntries = allEntries.filter((e) => (e.metadata?.type ?? inferType(e)) === 'npc' || e.category_slug === 'npcs')
 
   const submit = (status: 'draft' | 'published') => {
     void onSubmit({ ...entry, status, slug: entry.slug || slugify(entry.title), metadata: { ...meta, type } })
@@ -454,6 +455,13 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
               <datalist id="location-names">{locationEntries.map((e) => <option key={e.slug} value={e.title} />)}{coreNames('location').map((name) => <option key={name} value={name} />)}</datalist>
             </Field>
             <Field label="Mapa onde fica"><input value={meta.mapName ?? ''} onChange={(e) => updateMeta({ mapName: e.target.value })} placeholder="Nome do mapa / comando" /></Field>
+            <Field label="NPC" hint="Selecione um NPC já cadastrado na Wiki.">
+              <EntrySelect entries={npcEntries} value={meta.npcSlug} placeholder="— selecionar NPC existente —"
+                onPick={(picked) => updateMeta({ npcSlug: picked?.slug ?? '', npcName: picked?.title ?? meta.npcName ?? '' })} />
+            </Field>
+            <Field label="Ou nome do NPC (se ainda não existe)">
+              <input value={meta.npcName ?? ''} onChange={(e) => updateMeta({ npcName: e.target.value, npcSlug: npcEntries.some((n) => n.title === e.target.value) ? meta.npcSlug : '' })} placeholder="Ex.: Sapo" />
+            </Field>
             <Field label="Raridade" hint="As cores e nomes são editados em Dados Core.">
               <select value={meta.rarity ?? ''} onChange={(e) => updateMeta({ rarity: e.target.value })}>
                 <option value="">— selecionar raridade —</option>

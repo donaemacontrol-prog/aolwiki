@@ -90,6 +90,8 @@ export type EntryMetadata = {
   variations?: EntryVariation[]
   location?: string
   locationSlug?: string
+  npcName?: string
+  npcSlug?: string
   locations?: LocationRef[]
   mapName?: string
   price?: string
