@@ -629,6 +629,21 @@ export function EntryForm({ initial, categories, coreOptions, allEntries, onSubm
             </div>
             <Field label="Atributos"><textarea rows={2} value={meta.attributes ?? ''} onChange={(e) => updateMeta({ attributes: e.target.value })} placeholder="Ex.: +10 Força, +5 Crítico" /></Field>
             <Field label="Como obter"><textarea rows={2} value={meta.howToObtain ?? ''} onChange={(e) => updateMeta({ howToObtain: e.target.value })} placeholder="Drop de quem, loja, quest, fusão..." /></Field>
+            <div className="field-grid">
+              <Field label="Rank necessário (equipamento de classe)"><input value={meta.rankRequirement ?? ''} onChange={(e) => updateMeta({ rankRequirement: e.target.value })} placeholder="Ex.: Rank 6" /></Field>
+            </div>
+            <Field label="Requisitos"><textarea rows={2} value={meta.requirements ?? ''} onChange={(e) => updateMeta({ requirements: e.target.value })} placeholder="Ex.: Rank 6 da classe Arcano. Depois fale com o NPC Sapo." /></Field>
+            <Field label="Também aparece nestas categorias gerais">
+              <div className="checkbox-grid">
+                {categories.map((category) => (
+                  <label key={category.slug} className="checkbox-field">
+                    <input type="checkbox" checked={(meta.extraCategories ?? []).includes(category.slug)}
+                      onChange={(e) => updateMeta({ extraCategories: e.target.checked ? [...(meta.extraCategories ?? []), category.slug] : (meta.extraCategories ?? []).filter((slug) => slug !== category.slug) })} />
+                    {categoryTitle(category)}
+                  </label>
+                ))}
+              </div>
+            </Field>
           </details>
         )}
 
