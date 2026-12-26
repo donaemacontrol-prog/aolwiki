@@ -1,3 +1,4 @@
+import { resolveIcon } from './icons'
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { errorMessage, requireSupabase, storagePathFromUrl, uploadWikiImage } from './data'
@@ -547,7 +548,7 @@ function CategoriesManager({ categories, refresh, notify, fail }: {
             <h3 className="manager-group-title">{group.title}</h3>
             {group.categories.map((category) => (
               <div className="admin-row" key={category.slug}>
-                <span className="category-row-name">{category.icon_url && <img className="category-icon" src={category.icon_url} alt="" />}<span><strong>{categoryTitle(category)}</strong><small>/{category.slug} · posição automática{category.description ? ` · ${category.description}` : ''}</small></span></span>
+                <span className="category-row-name">{category.icon_url && <img className="category-icon" src={resolveIcon(category.icon_url)} alt="" />}<span><strong>{categoryTitle(category)}</strong><small>/{category.slug} · posição automática{category.description ? ` · ${category.description}` : ''}</small></span></span>
                 <div className="admin-row-actions">
                   <button type="button" onClick={() => setForm({ ...category, group: groupLabel(category.group) })}>Editar</button>
                   <button type="button" className="danger" onClick={() => void remove(category)}>Excluir</button>
@@ -595,7 +596,7 @@ function CategoryOrderManager({ categories, refresh, notify, fail }: {
           <h3 className="manager-group-title">{group.title}</h3>
           {[...group.categories].sort((a, b) => a.sort_order - b.sort_order).map((category, index, arr) => (
             <div className="admin-row" key={category.slug}>
-              <span className="category-row-name"><b>{index + 1}.</b>{category.icon_url && <img className="category-icon" src={category.icon_url} alt="" />}<span><strong>{categoryTitle(category)}</strong><small>/{category.slug}</small></span></span>
+              <span className="category-row-name"><b>{index + 1}.</b>{category.icon_url && <img className="category-icon" src={resolveIcon(category.icon_url)} alt="" />}<span><strong>{categoryTitle(category)}</strong><small>/{category.slug}</small></span></span>
               <div className="admin-row-actions">
                 <button type="button" title="Subir" disabled={busy || index === 0} onClick={() => void move(category, -1)}>↑ Subir</button>
                 <button type="button" title="Descer" disabled={busy || index === arr.length - 1} onClick={() => void move(category, 1)}>↓ Descer</button>

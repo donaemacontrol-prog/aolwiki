@@ -1,3 +1,4 @@
+import { resolveIcon } from './icons'
 import { FormEvent, type ReactNode, useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useNavigate, useParams } from 'react-router-dom'
 import type { CoreOption, QuestData, SiteTexts, WikiCategory, WikiEntry, WikiSettings } from './types'
@@ -110,12 +111,12 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
           <div className="mobile-groups">
             {groups.map((group) => (
               <details key={group.slug}>
-                <summary><span>{texts.groupIcons?.[group.slug] && <img className="category-icon" src={texts.groupIcons[group.slug]} alt="" />}{group.title}</span><span>⌄</span></summary>
+                <summary><span>{texts.groupIcons?.[group.slug] && <img className="category-icon" src={resolveIcon(texts.groupIcons[group.slug])} alt="" />}{group.title}</span><span>⌄</span></summary>
                 {isItemsGroup(group) ? (
                   <div className="sidebar-subgroups">
                     {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                       <details key={sub.title} className="sidebar-subgroup">
-                        <summary><span>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</span><span>⌄</span></summary>
+                        <summary><span>{sub.icon && <img className="category-icon" src={resolveIcon(sub.icon)} alt="" />}{sub.title}</span><span>⌄</span></summary>
                         <div>{[...sub.categories].sort((a, b) => a.sort_order - b.sort_order).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                       </details>
                     ))}
@@ -173,7 +174,7 @@ export function CookieBanner() {
 }
 
 export function CategoryIcon({ category }: { category: WikiCategory }) {
-  return category.icon_url ? <img className="category-icon" src={category.icon_url} alt="" loading="lazy" /> : null
+  return category.icon_url ? <img className="category-icon" src={resolveIcon(category.icon_url)} alt="" loading="lazy" /> : null
 }
 
 function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts: SiteTexts }) {
@@ -185,12 +186,12 @@ function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts:
       <div className="sidebar-menu">
         {groups.map((group) => (
           <details key={group.slug}>
-            <summary><span>{texts.groupIcons?.[group.slug] && <img className="category-icon" src={texts.groupIcons[group.slug]} alt="" />}{group.title}</span><span>⌄</span></summary>
+            <summary><span>{texts.groupIcons?.[group.slug] && <img className="category-icon" src={resolveIcon(texts.groupIcons[group.slug])} alt="" />}{group.title}</span><span>⌄</span></summary>
             {isItemsGroup(group) ? (
               <div className="sidebar-subgroups">
                 {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                   <details key={sub.title} className="sidebar-subgroup">
-                    <summary><span>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</span><span>⌄</span></summary>
+                    <summary><span>{sub.icon && <img className="category-icon" src={resolveIcon(sub.icon)} alt="" />}{sub.title}</span><span>⌄</span></summary>
                     <div>{[...sub.categories].sort((a, b) => a.sort_order - b.sort_order).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                   </details>
                 ))}
@@ -325,12 +326,12 @@ export function Encyclopedia({ data }: { data: PublicData }) {
         {groups.map((group, index) => (
           <section id={group.slug} className="encyclopedia-group" key={group.slug}>
             <div className="encyclopedia-banner" style={{ backgroundImage: `url(${GROUP_BANNERS[index % GROUP_BANNERS.length]})` }}>
-              <span>0{index + 1}</span>{data.texts.groupIcons?.[group.slug] && <img className="category-icon encyclopedia-group-icon" src={data.texts.groupIcons[group.slug]} alt="" />}<h2>{group.title}</h2>
+              <span>0{index + 1}</span>{data.texts.groupIcons?.[group.slug] && <img className="category-icon encyclopedia-group-icon" src={resolveIcon(data.texts.groupIcons[group.slug])} alt="" />}<h2>{group.title}</h2>
             </div>
             {isItemsGroup(group) ? (
               itemSubgroups(group.categories, data.texts.itemSubgroups).map((sub) => (
                 <div key={sub.title} className="encyclopedia-subgroup">
-                  <h3>{sub.icon && <img className="category-icon" src={sub.icon} alt="" />}{sub.title}</h3>
+                  <h3>{sub.icon && <img className="category-icon" src={resolveIcon(sub.icon)} alt="" />}{sub.title}</h3>
                   <div className="category-grid">
                     {(order === 'padrao' ? sub.categories : order === 'az'
                       ? sortPtBr(sub.categories, (c) => categoryTitle(c, lang))
