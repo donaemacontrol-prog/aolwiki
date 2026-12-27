@@ -1,0 +1,20 @@
+{
+  "name": "AOL Wiki — Adventure of Liberty",
+  "short_name": "AOL Wiki",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f2eb",
+  "theme_color": "#f5f2eb",
+  "icons": [
+    {
+      "src": "/assets/favicon-2026.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/favicon-2026-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

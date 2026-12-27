@@ -8,16 +8,19 @@ export function slugify(value: string) {
 }
 
 export const taxonomy = [
-  { title: 'Mundo', slug: 'world', items: ['Eventos', 'Facções', 'Menu do Jogo', 'Localizações', 'Monstros', 'NPCs', 'Missões', 'A História', 'Lojas', 'Lojas de Cabelo'] },
-  { title: 'Itens', slug: 'items', items: ['Armaduras', 'Capas e Costas', 'Classes', 'Elmos e Capuzes', 'Drops', 'Itens Diversos', 'Itens de Consumo', 'Colares', 'Armas', 'Machados', 'Arcos', 'Adagas', 'Manoplas', 'Armas de Fogo', 'Pistolas', 'Maças', 'Rifles', 'Cajados', 'Espadas', 'Varinhas', 'Chicotes', 'Pets'] },
+  { title: 'Mundo', slug: 'world', items: ['Localizações', 'Dungeons', 'Monstros', 'NPCs', 'Missões', 'Eventos'] },
+  { title: 'Itens', slug: 'items', items: ['Capacete', 'Armaduras', 'Ombreiras', 'Capas', 'Luvas', 'Calças', 'Botas', 'Armas', 'Classes', 'Equipamentos de Classes', 'Drops', 'Drops de Eventos', 'Itens de Consumo', 'Pets', 'Montarias'] },
 ]
-const legacySlugs = [
-  ['events', 'factions', 'game-menu', 'locations', 'monsters', 'npcs', 'quests', 'the-story', 'shops', 'hair-shops'],
-  ['armors', 'capes', 'back-items', 'classes', 'helmets', 'hoods', 'boots', 'gloves', 'pauldrons', 'floor-items', 'mob-drops', 'quest-drops', 'pvp-drops', 'boss-drops', 'event-drops', 'chest-drops', 'battle-pets', 'common-classes', 'purchased-classes', 'craftable-classes', 'misc-items', 'use-items', 'necklaces', 'weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'rifles', 'staffs', 'swords', 'wands', 'whips', 'pets'],
+const currentSlugs = [
+  ['locations', 'dungeons', 'monsters', 'npcs', 'quests', 'events'],
+  ['capacete', 'armors', 'pauldrons', 'capes', 'gloves', 'calcas', 'boots', 'weapons', 'classes', 'equipamentos-de-classes', 'floor-items', 'event-drops', 'use-items', 'pets', 'montaria'],
 ]
 export const flatCategories: WikiCategory[] = taxonomy.flatMap((group, groupIndex) =>
-  group.items.map((title, itemIndex) => ({ title, slug: legacySlugs[groupIndex][itemIndex], group: group.title, description: '', sort_order: groupIndex * 100 + itemIndex })),
+  group.items.map((title, itemIndex) => ({ title, slug: currentSlugs[groupIndex][itemIndex], group: group.title, description: '', sort_order: groupIndex * 100 + itemIndex, icon_url: `/icons/${currentSlugs[groupIndex][itemIndex]}.png` })),
 )
+export function normalizeText(value: string) {
+  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+}
 
 export function groupLabel(group: string, lang: Lang = 'pt') {
   if (group === 'World' || group === 'Mundo') return t(lang, 'world')
@@ -88,10 +91,10 @@ export function tagList(metadata?: EntryMetadata): string[] {
 export function entryCover(entry: WikiEntry): string | null {
   return entry.cover_image_url || entry.metadata?.variations?.find((v) => v.image)?.image || parseImages(entry.metadata)[0] || null
 }
-export function formatDate(value?: string) {
+export function formatDate(value?: string, lang: Lang = 'pt') {
   if (!value) return ''
   const date = new Date(value)
-  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
+  return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(lang === 'en' ? 'en-US' : lang === 'es' ? 'es-ES' : lang === 'ph' ? 'fil-PH' : 'pt-BR', { day: '2-digit', month: 'long', year: 'numeric' })
 }
 
 export function Stars({ value }: { value?: number }) {
@@ -165,7 +168,7 @@ function renderInline(text: string, keyPrefix: string, entries?: WikiEntry[]): R
     } else if (token.startsWith('[[')) {
       const inner = token.slice(2, -2)
       const [slug, label] = inner.split('|').map((s) => s.trim())
-      nodes.push(<Link key={key} className="inline-entry-link" to={`/entry/${slugify(slug)}`}>{label || slug}</Link>)
+      const target = findEntryByName(entries, slug); if (target) nodes.push(<Link key={key} className="inline-entry-link" to={`/entry/${target.slug}`}>{label || target.title}</Link>); else nodes.push(<span key={key} className="inline-entry-missing" title="Registro ainda não criado na Wiki">{label || slug}</span>)
     } else {
       const parsed = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token)
       if (parsed) {
@@ -233,13 +236,13 @@ export function sortPtBr<T>(items: T[], getName: (item: T) => string): T[] {
 // Subgrupos dentro de Itens: corpo sem armas em Armaduras, armas em Armas,
 // Drops/Classes/Itens Diversos/Pets separados.
 export const ITEM_SUBGROUPS: { title: string; slugs: string[] }[] = [
-  { title: 'Armaduras', slugs: ['capacete', 'helmets', 'hoods', 'necklaces', 'armors', 'pauldrons', 'capes', 'back-items', 'gloves', 'calcas', 'boots'] },
-  { title: 'Armas', slugs: ['weapons', 'axes', 'bows', 'daggers', 'gauntlets', 'guns', 'handguns', 'maces', 'polearms', 'rifles', 'staffs', 'swords', 'wands', 'whips'] },
-  { title: 'Drops', slugs: ['floor-items', 'mob-drops', 'quest-drops', 'pvp-drops', 'boss-drops', 'event-drops', 'chest-drops'] },
-  { title: 'Classes', slugs: ['classes', 'equipamentos-de-classes', 'common-classes', 'purchased-classes', 'craftable-classes'] },
-  { title: 'Itens Diversos', slugs: ['misc-items', 'use-items'] },
-  { title: 'Pets', slugs: ['pets', 'battle-pets'] },
-  { title: 'Montarias', slugs: ['montaria', 'montarias'] },
+  { title: 'Armaduras', slugs: ['capacete', 'armors', 'pauldrons', 'capes', 'gloves', 'calcas', 'boots'] },
+  { title: 'Armas', slugs: ['weapons'] },
+  { title: 'Drops', slugs: ['floor-items', 'event-drops'] },
+  { title: 'Classes', slugs: ['classes', 'equipamentos-de-classes'] },
+  { title: 'Itens Diversos', slugs: ['use-items'] },
+  { title: 'Pets', slugs: ['pets'] },
+  { title: 'Montarias', slugs: ['montaria'] },
 ]
 export function itemSubgroups(categories: WikiCategory[], custom?: { title: string; slugs: string[]; icon?: string }[]): { title: string; categories: WikiCategory[]; icon?: string }[] {
   const bySlug = new Map(categories.map((c) => [c.slug, c]))

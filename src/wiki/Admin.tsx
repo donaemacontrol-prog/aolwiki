@@ -1030,7 +1030,7 @@ const TUTORIAL_CHAPTERS: { id: string; icon: string; title: string; path?: strin
   { id: 'categorias', icon: '☰', title: 'Categorias (seções da Wiki)', path: '/admin/categorias', preview: 'categorias', body: [
     'Crie, edite e exclua seções: título, grupo (Mundo/Itens ou outro nome livre), descrição e ordem de exibição.',
     'O menu lateral, a Enciclopédia, a home e o seletor de seção do Studio derivam daqui automaticamente.',
-    'Hoje são 33 seções: Mundo (10) + Itens (23).',
+    'Hoje são 21 seções: Mundo (6) + Itens (15).',
   ] },
   { id: 'midia', icon: '🖼', title: 'Mídia: galeria de imagens', path: '/admin/midia', preview: 'midia', body: [
     'Todas as imagens enviadas ficam aqui: enviar novas, buscar, copiar a URL e excluir (apaga da galeria e do armazenamento).',

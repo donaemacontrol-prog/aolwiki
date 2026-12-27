@@ -6,7 +6,7 @@ import { LANGS, setLang, t, useLang } from './i18n'
 import { useTranslatedEntry } from './translate'
 import {
   CoreBadge, EntryRef, LinkedText, RichText, Stars, categoryPath, categoryTitle, entryCover, formatDate, getCategory,
-  groupCategories, groupLabel, inferType, isItemsGroup, itemSubgroups, sortPtBr, parseImages, tagList, typeLabel,
+  groupCategories, groupLabel, inferType, isItemsGroup, itemSubgroups, normalizeText, sortPtBr, parseImages, tagList, typeLabel,
 } from './utils'
 
 export type PublicData = {
@@ -19,18 +19,28 @@ export type PublicData = {
   error: string
 }
 
+const KNOWN_LABELS: Record<string, Record<string, string>> = {
+  'Início': { en: 'Home', es: 'Inicio', ph: 'Home' }, 'Enciclopédia': { en: 'Encyclopedia', es: 'Enciclopedia', ph: 'Ensiklopedya' },
+  'Novidades': { en: 'News', es: 'Novedades', ph: 'Balita' }, 'Site Oficial': { en: 'Official Site', es: 'Sitio Oficial', ph: 'Opisyal na Site' },
+  'Armaduras': { en: 'Armor', es: 'Armaduras', ph: 'Armadura' }, 'Armas': { en: 'Weapons', es: 'Armas', ph: 'Sandata' },
+  'Classes': { en: 'Classes', es: 'Clases', ph: 'Mga Klase' }, 'Drops': { en: 'Drops', es: 'Drops', ph: 'Drops' },
+  'Itens Diversos': { en: 'Misc Items', es: 'Objetos Varios', ph: 'Iba pang Item' }, 'Pets': { en: 'Pets', es: 'Mascotas', ph: 'Mga Pet' },
+  'Montarias': { en: 'Mounts', es: 'Monturas', ph: 'Mga Mount' }, 'Outros': { en: 'Others', es: 'Otros', ph: 'Iba pa' },
+}
+export function knownLabel(label: string, lang: string) { return lang === 'pt' ? label : (KNOWN_LABELS[label]?.[lang] ?? label) }
 export function Header({ entries, settings, texts, categories }: { entries: WikiEntry[]; settings: WikiSettings | null; texts: SiteTexts; categories: WikiCategory[] }) {
   const lang = useLang()
   const [searchOpen, setSearchOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
-  const q = query.trim().toLowerCase()
+  const q = normalizeText(query.trim())
   const results = q
     ? entries.filter((entry) => {
-        const haystack = [entry.title, entry.summary, entry.metadata?.tags ?? '', typeLabel(inferType(entry)), entry.category_slug].join(' ').toLowerCase()
+        const m = entry.metadata ?? {}
+        const haystack = normalizeText([entry.title, entry.summary, entry.content ?? '', m.tags ?? '', m.npcName ?? '', m.location ?? '', m.mapName ?? '', typeLabel(inferType(entry)), entry.category_slug].join(' '))
         return haystack.includes(q)
-      }).slice(0, 8)
+      }).slice(0, 12)
     : []
   const go = (event: FormEvent) => {
     event.preventDefault()
@@ -68,8 +78,8 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
       )
     }
     return item.url.startsWith('/')
-      ? <NavLink key={item.label + item.url} to={item.url} style={style} className="menu-item-link" onClick={onClick}>{item.label}</NavLink>
-      : <a key={item.label + item.url} href={item.url} target="_blank" rel="noreferrer" style={style} className="menu-item-link" onClick={onClick}>{item.label} ↗</a>
+      ? <NavLink key={item.label + item.url} to={item.url} style={style} className="menu-item-link" onClick={onClick}>{knownLabel(item.label, lang)}</NavLink>
+      : <a key={item.label + item.url} href={item.url} target="_blank" rel="noreferrer" style={style} className="menu-item-link" onClick={onClick}>{knownLabel(item.label, lang)} ↗</a>
   }
   return (
     <header className="wiki-header" style={menuStyle}>
@@ -116,7 +126,7 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
                   <div className="sidebar-subgroups">
                     {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                       <details key={sub.title} className="sidebar-subgroup">
-                        <summary><span>{sub.icon && <img className="category-icon" src={resolveIcon(sub.icon)} alt="" />}{sub.title}</span><span>⌄</span></summary>
+                        <summary><span>{sub.icon && <img className="category-icon" src={resolveIcon(sub.icon)} alt="" />}{knownLabel(sub.title, lang)}</span><span>⌄</span></summary>
                         <div>{[...sub.categories].sort((a, b) => a.sort_order - b.sort_order).map((category) => <Link key={category.slug} to={categoryPath(category)} onClick={closeMenu}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                       </details>
                     ))}
@@ -132,7 +142,7 @@ export function Header({ entries, settings, texts, categories }: { entries: Wiki
       {searchOpen && (
         <div className="search-panel">
           <form onSubmit={go}>
-            <input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t(lang, 'searchPlaceholder')} />
+            <input autoFocus value={query} onChange={(event) => { setQuery(event.target.value); const u = new URL(window.location.href); if (event.target.value) u.searchParams.set('q', event.target.value); else u.searchParams.delete('q'); window.history.replaceState(null, '', u) }} placeholder={t(lang, 'searchPlaceholder')} />
             <button>{t(lang, 'search')}</button>
           </form>
           {q && (
@@ -191,7 +201,7 @@ function WikiSidebar({ categories, texts }: { categories: WikiCategory[]; texts:
               <div className="sidebar-subgroups">
                 {itemSubgroups(group.categories, texts.itemSubgroups).map((sub) => (
                   <details key={sub.title} className="sidebar-subgroup">
-                    <summary><span>{sub.icon && <img className="category-icon" src={resolveIcon(sub.icon)} alt="" />}{sub.title}</span><span>⌄</span></summary>
+                    <summary><span>{sub.icon && <img className="category-icon" src={resolveIcon(sub.icon)} alt="" />}{knownLabel(sub.title, lang)}</span><span>⌄</span></summary>
                     <div>{[...sub.categories].sort((a, b) => a.sort_order - b.sort_order).map((category) => <Link key={category.slug} to={categoryPath(category)}>{<CategoryIcon category={category} />}{categoryTitle(category, lang)}</Link>)}</div>
                   </details>
                 ))}
@@ -244,7 +254,8 @@ export function Home({ data }: { data: PublicData }) {
   const lang = useLang()
   const groups = groupCategories(data.categories, lang)
   const texts = data.texts
-  const recent = data.entries.slice(0, 6)
+  const recent = data.entries.filter((e) => (e.summary || e.content || e.cover_image_url)).slice(0, 6)
+  const hasReleases = data.entries.some((e) => e.category_slug === 'new-releases' || inferType(e) === 'evento')
   return (
     <div className="home-page">
       <section className="wiki-hero">
@@ -287,7 +298,7 @@ export function Home({ data }: { data: PublicData }) {
             <span className="eyebrow">{t(lang, 'news')}</span>
             <h2>{texts.homeNewsTitle || t(lang, 'nextChapter')}</h2>
             <p>{texts.homeNewsText || t(lang, 'newsText')}</p>
-            <Link to="/new-releases" className="text-link">{t(lang, 'seeNews')} <span>→</span></Link>
+            {hasReleases ? <Link to="/new-releases" className="text-link">{t(lang, 'seeNews')} <span>→</span></Link> : <Link to="/encyclopedia" className="text-link">{t(lang, 'exploreEncyclopedia')} <span>→</span></Link>}
           </div>
           <div className="blueprint-card">
             <span>{t(lang, 'archive')}</span>
@@ -367,7 +378,7 @@ export function EntryCard({ entry: sourceEntry }: { entry: WikiEntry }) {
   const cover = entryCover(entry)
   return (
     <Link className="entry-card" to={`/entry/${entry.slug}`}>
-      {cover ? <img src={cover} alt="" loading="lazy" /> : <span className="entry-card-placeholder">✦</span>}
+      {cover ? <img src={cover} alt={entry.title} loading="lazy" /> : <span className="entry-card-placeholder">✦</span>}
       <span className="entry-card-body">
         <small>{typeLabel(inferType(entry), lang)}{entry.metadata?.level ? ` · ${t(lang, 'levelShort')} ${entry.metadata.level}` : ''}</small>
         <strong>{entry.title}</strong>
@@ -385,18 +396,20 @@ export function CategoryPage({ data }: { data: PublicData }) {
   const [typeFilter, setTypeFilter] = useState('')
   const [classFilter, setClassFilter] = useState('')
   const [order, setOrder] = useState<'az' | 'za' | 'recentes'>('az')
+  const known = data.categories.some((c) => c.slug === slug)
   const all = data.entries.filter((entry) => entry.category_slug === slug || (entry.metadata?.extraCategories ?? []).includes(slug))
   const types = useMemo(() => [...new Set(all.map((e) => inferType(e)))], [all])
   const filteredBase = all.filter((entry) => {
     if (classFilter && !tagList(entry.metadata ?? {}).some((tg) => tg.toLowerCase() === classFilter.toLowerCase())) return false
     if (typeFilter && inferType(entry) !== typeFilter) return false
     if (!query.trim()) return true
-    const q = query.toLowerCase()
-    return [entry.title, entry.summary, entry.metadata?.tags ?? ''].join(' ').toLowerCase().includes(q)
+    const q = normalizeText(query)
+    return normalizeText([entry.title, entry.summary, entry.content ?? '', entry.metadata?.tags ?? ''].join(' ')).includes(q)
   })
   const filtered = order === 'recentes' ? filteredBase
     : order === 'az' ? sortPtBr(filteredBase, (e) => e.title)
     : sortPtBr(filteredBase, (e) => e.title).reverse()
+  if (!data.loading && data.categories.length && !known) return (<div className="page-content"><div className="empty-wiki"><h1>{t(lang, 'noneFound')}</h1><p><Link className="gold-button" to="/encyclopedia">{t(lang, 'encyclopedia')}</Link></p></div></div>)
   return (
     <div className="page-content">
       <div className="breadcrumb"><Link to="/encyclopedia">{t(lang, 'encyclopedia')}</Link><span>/</span>{groupLabel(category.group, lang)}<span>/</span>{categoryTitle(category, lang)}</div>
@@ -440,12 +453,13 @@ export function CategoryPage({ data }: { data: PublicData }) {
 }
 
 export function TagPage({ data }: { data: PublicData }) {
+  const lang = useLang()
   const { tag = '' } = useParams()
   const decoded = decodeURIComponent(tag)
   const entries = data.entries.filter((e) => tagList(e.metadata ?? {}).some((tg) => tg.toLowerCase() === decoded.toLowerCase()))
   return (
     <div className="page-content">
-      <div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>Tag: {decoded}</div>
+      <div className="breadcrumb"><Link to="/encyclopedia">{t(lang, 'encyclopedia')}</Link><span>/</span>Tag: {decoded}</div>
       <div className="page-intro compact"><span className="eyebrow">TAG</span><h1>{decoded}</h1><p>{entries.length} registro(s) com esta tag.</p></div>
       {entries.length ? <div className="entry-card-grid">{entries.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}</div>
         : <div className="empty-wiki"><p>Nenhum registro com esta tag ainda.</p></div>}
@@ -455,6 +469,7 @@ export function TagPage({ data }: { data: PublicData }) {
 }
 
 export function FilterPage({ data, kind }: { data: PublicData; kind: 'raridade' | 'rank' | 'tipo-arma' }) {
+  const lang = useLang()
   const params = useParams()
   const value = decodeURIComponent(params.value ?? '')
   const entries = data.entries.filter((e) => kind === 'raridade'
@@ -465,7 +480,7 @@ export function FilterPage({ data, kind }: { data: PublicData; kind: 'raridade' 
   const title = kind === 'raridade' ? `Raridade: ${value}` : kind === 'rank' ? `Itens de ${value}` : `Armas: ${value}`
   return (
     <div className="page-content">
-      <div className="breadcrumb"><Link to="/encyclopedia">Enciclopédia</Link><span>/</span>{title}</div>
+      <div className="breadcrumb"><Link to="/encyclopedia">{t(lang, 'encyclopedia')}</Link><span>/</span>{title}</div>
       <div className="page-intro compact"><span className="eyebrow">{kind === 'raridade' ? 'RARIDADE' : kind === 'rank' ? 'RANK' : 'TIPO DE ARMA'}</span><h1>{value}</h1><p>{entries.length} item(ns) {kind === 'raridade' ? `com a raridade ${value}` : kind === 'rank' ? `que exigem ${value}` : `do tipo ${value}`}.</p></div>
       {entries.length ? <div className="entry-card-grid">{entries.map((entry) => <EntryCard key={entry.slug} entry={entry} />)}</div>
         : <div className="empty-wiki"><p>Nenhum item encontrado ainda.</p></div>}

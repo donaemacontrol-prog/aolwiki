@@ -1,15 +1,93 @@
 {
   "rewrites": [
     {
-      "source": "/entry/:slug",
-      "destination": "/api/pagina?slug=:slug"
+      "source": "/icons/:slug.png",
+      "destination": "/api/icon?slug=:slug"
     },
     {
-      "source": "/(.*)",
+      "source": "/favicon.ico",
+      "destination": "/api/icon?slug=favicon"
+    },
+    {
+      "source": "/entry/:slug",
+      "destination": "/api/pagina?tipo=entry&slug=:slug"
+    },
+    {
+      "source": "/category/:slug",
+      "destination": "/api/pagina?tipo=category&slug=:slug"
+    },
+    {
+      "source": "/encyclopedia",
+      "destination": "/api/pagina?tipo=encyclopedia"
+    },
+    {
+      "source": "/new-releases",
+      "destination": "/api/pagina?tipo=releases"
+    },
+    {
+      "source": "/tag/:tag",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/raridade/:value",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/rank/:value",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/tipo-arma/:value",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/admin/(.*)",
       "destination": "/index.html"
     }
   ],
   "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "SAMEORIGIN"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(), microphone=(), geolocation=(), payment=()"
+        },
+        {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; script-src 'self'; connect-src 'self' https://qwvrpqcdwshxokknyicp.supabase.co wss://qwvrpqcdwshxokknyicp.supabase.co https://translate.googleapis.com https://api.mymemory.translated.net; frame-ancestors 'self'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/admin(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [
@@ -21,6 +99,15 @@
     },
     {
       "source": "/media/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    },
+    {
+      "source": "/icons/(.*)",
       "headers": [
         {
           "key": "Cache-Control",

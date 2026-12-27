@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Route, Routes, useLocation } from 'react-router-dom'
 import { supabase } from './lib/supabase'
-import { Admin, SITE_TEXTS_SLUG, WikiLogin } from './wiki/Admin'
+const Admin = lazy(() => import('./wiki/Admin').then((m) => ({ default: m.Admin })))
+const WikiLogin = lazy(() => import('./wiki/Admin').then((m) => ({ default: m.WikiLogin })))
+const SITE_TEXTS_SLUG = '__site-texts'
 import { errorMessage } from './wiki/data'
 import {
   CategoryPage, CookieBanner, Encyclopedia, EntryPage, Home, Layout, Releases, type PublicData, TagPage, FilterPage } from './wiki/Public'
@@ -9,10 +11,9 @@ import {
   ALL_PERMISSIONS, NO_PERMISSIONS, permissionsFromProfile,
   type CoreOption, type SiteTexts, type WikiCategory, type WikiEntry, type WikiPermissions, type WikiSettings,
 } from './wiki/types'
-import { flatCategories } from './wiki/utils'
 
 function useWikiData() {
-  const [categories, setCategories] = useState<WikiCategory[]>(flatCategories)
+  const [categories, setCategories] = useState<WikiCategory[]>([])
   const [entries, setEntries] = useState<WikiEntry[]>([])
   const [settings, setSettings] = useState<WikiSettings | null>(null)
   const [coreOptions, setCoreOptions] = useState<CoreOption[]>([])
@@ -114,11 +115,15 @@ function App() {
     return () => { cancelled = true; void listener.subscription.unsubscribe() }
   }, [resolvePermissions])
 
-  const adminElement = authLoading
-    ? <div className="login-page"><p>Carregando autenticação…</p></div>
-    : supabase && !session
-      ? <WikiLogin />
-      : <Admin data={data} reload={reload} permissions={permissions} userLabel={session?.label ?? 'admin'} />
+  const adminElement = (
+    <Suspense fallback={<div className="login-page"><p>Carregando…</p></div>}>
+      {authLoading
+        ? <div className="login-page"><p>Carregando autenticação…</p></div>
+        : supabase && !session
+          ? <WikiLogin />
+          : <Admin data={data} reload={reload} permissions={permissions} userLabel={session?.label ?? 'admin'} />}
+    </Suspense>
+  )
 
   const routeTree = (
     <Routes>
@@ -143,7 +148,7 @@ function App() {
       <Route path="/admin/equipe" element={adminElement} />
       <Route path="/admin/tutorial" element={adminElement} />
       <Route path="/admin/team" element={adminElement} />
-      <Route path="*" element={<Home data={data} />} />
+      <Route path="*" element={<div className="page-content"><div className="empty-wiki"><h1>Página não encontrada</h1><p>Esta página não existe nas crônicas da Wiki.</p><p><a className="gold-button" href="/encyclopedia">Enciclopédia</a></p></div></div>} />
     </Routes>
   )
 
