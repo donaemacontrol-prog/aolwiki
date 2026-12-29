@@ -178,6 +178,7 @@ export const CATEGORY_I18N: Record<string, Record<Lang, string>> = {
   calcas: { pt: 'Calças', en: 'Pants', es: 'Pantalones', ph: 'Pantalon' },
   'equipamentos-de-classes': { pt: 'Equipamentos de Classes', en: 'Class Equipment', es: 'Equipo de Clases', ph: 'Kagamitan ng Klase' },
   events: { pt: 'Eventos', en: 'Events', es: 'Eventos', ph: 'Mga Event' },
+  conquistas: { pt: 'Conquistas', en: 'Achievements', es: 'Logros', ph: 'Mga Achievement' },
   factions: { pt: 'Facções', en: 'Factions', es: 'Facciones', ph: 'Mga Paksyon' },
   'game-menu': { pt: 'Menu do Jogo', en: 'Game Menu', es: 'Menú del Juego', ph: 'Menu ng Laro' },
   locations: { pt: 'Localizações', en: 'Locations', es: 'Ubicaciones', ph: 'Mga Lokasyon' },

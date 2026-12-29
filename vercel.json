@@ -5,6 +5,10 @@
       "destination": "/api/icon?slug=:slug"
     },
     {
+      "source": "/media/emblemas/:id.webp",
+      "destination": "/api/emblema?id=:id"
+    },
+    {
       "source": "/favicon.ico",
       "destination": "/api/icon?slug=favicon"
     },
