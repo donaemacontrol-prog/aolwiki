@@ -3,4 +3,4 @@ Allow: /
 Disallow: /admin
 Disallow: /api/
 
-Sitemap: https://aolwiki.vercel.app/sitemap.xml
+Sitemap: https://wiki.adventureofliberty.com/sitemap.xml

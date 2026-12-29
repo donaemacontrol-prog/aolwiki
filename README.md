@@ -81,7 +81,7 @@ VITE_MAIN_SITE_URL=https://adventureofliberty.vercel.app/
 
 Repositório: <https://github.com/donaemacontrol-prog/aolwiki>
 
-Deploy: <https://aolwiki.vercel.app>
+Deploy: <https://wiki.adventureofliberty.com>
 
 O projeto Vercel `aolwiki` está vinculado à branch `main`. Cada push aciona um deploy automático. O arquivo [`vercel.json`](./vercel.json) mantém as rotas SPA funcionando.
 

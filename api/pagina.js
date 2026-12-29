@@ -1,7 +1,7 @@
 /* AOL Wiki — meta/SEO por rota + 404 real.
    Serve o index.html do SPA com title/description/canonical/OG/Twitter/JSON-LD
    da rota; artigo/categoria inexistente (e __site-texts) responde 404 + noindex. */
-const BASE = "https://aolwiki.vercel.app";
+const BASE = "https://wiki.adventureofliberty.com";
 const SUPABASE_URL = "https://qwvrpqcdwshxokknyicp.supabase.co";
 const SUPABASE_KEY = "sb_publishable_DXq3-lEJp5tMiu1dBT8oSQ_3KEBAZAa";
 const DESCRICAO = "Cada mob, item, dungeon e segredo de Liberty registrado nas crônicas da Wiki: consulte a enciclopédia do reino antes da próxima aventura!";
@@ -20,7 +20,7 @@ async function consulta(q) {
 export default async function handler(req, res) {
   const tipo = String((req.query && req.query.tipo) || "entry");
   const slug = String((req.query && req.query.slug) || "");
-  const host = req.headers["x-forwarded-host"] || req.headers.host || "aolwiki.vercel.app";
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "wiki.adventureofliberty.com";
   let html = "";
   try { const r = await fetch("https://" + host + "/index.html", { headers: { "x-aol-meta": "1" } }); html = await r.text(); } catch (e) {}
   if (!html || html.indexOf('<div id="root">') === -1) { res.status(302).setHeader("Location", "/"); res.end(); return; }

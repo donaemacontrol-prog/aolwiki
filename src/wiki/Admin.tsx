@@ -1237,7 +1237,7 @@ function TutorialManager() {
               {chapter.body.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
               <p className="tutorial-device-tip">{device === 'desktop' ? '🖥 No Desktop: ' : '📱 No Mobile: '}{TUTORIAL_DEVICE_TIPS[chapter.id]?.[device]}</p>
               <div className={device === 'mobile' ? 'device-frame phone' : 'device-frame desktop'}>
-                <div className="device-bar"><span /><span /><span /><small>{device === 'mobile' ? 'aolwiki.vercel.app — celular' : 'aolwiki.vercel.app — computador'}</small></div>
+                <div className="device-bar"><span /><span /><span /><small>{device === 'mobile' ? 'wiki.adventureofliberty.com — celular' : 'wiki.adventureofliberty.com — computador'}</small></div>
                 {device === 'mobile' ? (
                   <div className="device-mobile-head">
                     <strong>AOL Wiki</strong>
